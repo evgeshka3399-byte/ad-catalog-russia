@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Premium — AD Catalog Russia</title>
+<meta name="description" content="Premium-доступ к каталогу рекламных площадок России: кампания под ключ, аналитика, расширенные фильтры, экспорт в Excel/CSV.">
+<style>
+:root{
+  --bg:#111214;
+  --card:#1d1f23;
+  --card2:#24262b;
+  --line:#33363d;
+  --text:#e8eaed;
+  --muted:#9aa0a6;
+  --gold:#f2c230;
+  --accent:#29b6d8;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+  line-height:1.55;
+}
+.wrap{max-width:1160px;margin:0 auto;padding:0 16px}
+
+/* ---------- HEADER ---------- */
+header{border-bottom:1px solid var(--line);background:#141518;position:relative;z-index:50}
+.header-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text)}
+.logo .brand{font-weight:800;font-size:20px;letter-spacing:.5px}
+.logo .brand span{color:var(--gold)}
+.header-contacts{font-size:13px;color:var(--muted)}
+.header-contacts a{color:var(--accent);text-decoration:none}
+
+.about-row{display:flex;align-items:center;gap:10px;padding:0 0 12px;flex-wrap:wrap}
+.about-label{font-size:13px;color:var(--muted)}
+.pill{
+  background:var(--card2);border:1px solid var(--line);color:var(--text);
+  padding:7px 14px;border-radius:20px;font-size:13px;cursor:pointer;transition:.15s;
+}
+.pill:hover,.pill.active{border-color:var(--gold);color:var(--gold)}
+
+.about-panel{
+  display:none;background:var(--card);border:1px solid var(--line);
+  border-radius:12px;padding:18px 20px;margin:0 0 14px;font-size:14px;color:var(--text);
+}
+.about-panel.open{display:block}
+.about-panel h3{margin:0 0 10px;font-size:16px;color:var(--gold)}
+.about-panel ul{margin:6px 0 0 18px}
+.about-panel li{margin:6px 0}
+.about-panel details{margin:8px 0;border-bottom:1px solid var(--line);padding-bottom:8px}
+.about-panel summary{cursor:pointer;font-weight:600}
+.about-panel details p{margin:8px 0 0;color:var(--muted)}
+
+/* ---------- MAIN ---------- */
+main{padding:34px 0 40px}
+.hero h1{font-size:34px;margin-bottom:10px}
+.hero p.lead{color:var(--muted);font-size:16px;max-width:760px}
+
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:26px 0 34px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card .ico{font-size:24px;margin-bottom:8px}
+.card h3{font-size:15px;margin-bottom:6px}
+.card p{font-size:13px;color:var(--muted)}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.cards{grid-template-columns:1fr}.hero h1{font-size:26px}}
+
+/* ---------- ПАНЕЛИ НА ВСЮ ШИРИНУ ---------- */
+.panel{
+  width:100%;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:28px 32px;
+  margin:0 0 26px;
+}
+.panel h2{font-size:22px;margin-bottom:6px}
+.panel .panel-sub{color:var(--muted);font-size:14px;margin-bottom:20px}
+
+/* форма: короткие поля + полноширинное окно */
+.field{margin-bottom:16px}
+.field label{display:block;font-size:15px;font-weight:600;margin-bottom:7px}
+.field label .req{color:var(--gold)}
+.field input,.field textarea{
+  width:100%;
+  background:var(--card2);
+  border:1px solid var(--line);
+  border-radius:10px;
+  color:var(--text);
+  padding:11px 14px;
+  font-size:15px;
+  font-family:inherit;
+}
+.field input:focus,.field textarea:focus{outline:none;border-color:var(--accent)}
+/* короткие поля — имя и email */
+.field.short{max-width:360px}
+/* окно «Кто вы» — на весь блок */
+.field.full{max-width:100%}
+.field textarea{min-height:110px;resize:vertical}
+.fine{font-size:12px;color:var(--muted);margin-bottom:14px}
+.btn-send{
+  background:var(--accent);color:#0b1417;font-weight:700;font-size:15px;
+  border:none;border-radius:10px;padding:12px 30px;cursor:pointer;transition:.15s;
+}
+.btn-send:hover{filter:brightness(1.1)}
+.btn-send:disabled{opacity:.6;cursor:default}
+.form-ok{
+  display:none;margin-top:14px;color:#7ddb8a;font-size:14px;
+  background:rgba(125,219,138,.08);border:1px solid rgba(125,219,138,.35);
+  border-radius:10px;padding:10px 14px;
+}
+.form-ok.show{display:block}
+
+/* премиум-блок */
+.btn-premium{
+  display:block;width:100%;
+  background:var(--gold);color:#1a1a1a;font-weight:800;font-size:17px;
+  text-align:center;text-decoration:none;
+  border-radius:12px;padding:15px 20px;margin:18px 0 10px;transition:.15s;
+}
+.btn-premium:hover{filter:brightness(1.07)}
+.premium-note{font-size:15px;margin:16px 0 10px}
+.premium-list{list-style:none;margin:0;padding:0}
+.premium-list li{font-size:14px;color:var(--muted);margin:8px 0;padding-left:4px}
+.premium-list b{color:var(--text)}
+
+/* ---------- FOOTER ---------- */
+footer{border-top:1px solid var(--line);padding:22px 0 30px;text-align:center;font-size:13px;color:var(--muted)}
+footer a{color:var(--accent);text-decoration:none}
+</style>
+</head>
+<body>
+
+<!-- ===================== HEADER ===================== -->
+<header>
+  <div class="wrap">
+    <div class="header-top">
+      <a class="logo" href="/">
+        <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
+          <circle cx="19" cy="19" r="17" fill="none" stroke="#f2c230" stroke-width="2"/>
+          <text x="19" y="24" text-anchor="middle" font-size="13" font-weight="bold" fill="#e8eaed" font-family="Arial">AD</text>
+        </svg>
+        <span class="brand">AD CATALOG <span>RUSSIA</span></span>
+      </a>
+      <div class="header-contacts">
+        Контакты · Почта: <a href="mailto:ad-catalog-ru@ya.ru">ad-catalog-ru@ya.ru</a>
+      </div>
+    </div>
+
+    <div class="about-row">
+      <span class="about-label">О проекте:</span>
+      <button class="pill" data-panel="how">Как это работает</button>
+      <button class="pill" data-panel="terms">Важные понятия</button>
+      <button class="pill" data-panel="faq">Частые вопросы</button>
+      <button class="pill" data-panel="free">Что бесплатно</button>
+      <button class="pill" data-panel="sub">Что даёт подписка</button>
+    </div>
+
+    <div class="about-panel" id="panel-how">
+      <h3>Как это работает?</h3>
+      <ul>
+        <li><b>1. Найдите площадки.</b> Откройте каталог, выберите регион и город или введите запрос в поиск: «щиты» найдут и билборды, «таргет» — и контекст.</li>
+        <li><b>2. Изучите карточку.</b> Охват аудитории, цена «от», контакты, соцсети и статус проверки — всё на одной карточке.</li>
+        <li><b>3. Свяжитесь или подайте заявку.</b> Позвоните напрямую или оставьте заявку — за 24 часа предложим подборку площадок под вашу задачу.</li>
+        <li><b>4. С Premium — кампания под ключ.</b> Выбираете регионы и бюджет, мы подбираем площадки, сводим вас с агентствами и ведём кампанию до отчёта.</li>
+      </ul>
+    </div>
+
+    <div class="about-panel" id="panel-terms">
+      <h3>Важные понятия</h3>
+      <ul>
+        <li><b>Площадка</b> — сайт, СМИ, Telegram-канал или паблик ВК, который размещает рекламу. В каталог попадают только площадки, прошедшие проверку.</li>
+        <li><b>Агентство</b> — маркетолог или студия, которая подбирает рекламные каналы клиентам.</li>
+        <li><b>Freemium-модель</b> — базовый доступ к каталогу бесплатен, платная подписка открывает аналитику, аудит и приоритетную поддержку.</li>
+        <li><b>UTM-метки</b> — добавки к ссылкам, которые показывают, сколько людей перешло на сайт площадки именно через наш каталог.</li>
+        <li><b>Статус «Проверено»</b> — мы связались с владельцем, проверили сайт на вирусы и подтвердили актуальность контактов.</li>
+        <li><b>Кампания под ключ</b> — вы задаёте регионы, типы рекламы и бюджет, мы подбираем площадки по всей России и организуем работу с агентствами.</li>
+      </ul>
+    </div>
+
+    <div class="about-panel" id="panel-faq">
+      <h3>Частые вопросы</h3>
+      <details><summary>Как попасть в каталог?</summary><p>Заполните форму ниже — мы проверим данные и добавим вас бесплатно.</p></details>
+      <details><summary>Сколько это стоит?</summary><p>Базовый доступ к каталогу и контактам бесплатен навсегда. Аналитика, аудит площадок и кампании под ключ — в подписке Premium.</p></details>
+      <details><summary>Что значит статус «Проверено»?</summary><p>Мы лично связались с владельцем площадки, проверили сайт на вирусы и подтвердили актуальность контактов.</p></details>
+      <details><summary>Как работает аналитика по UTM?</summary><p>Каждая ссылка в каталоге размечена UTM-метками. Переходы с каталога видны в отчётах — вы платите только за реальную аудиторию.</p></details>
+    </div>
+
+    <div class="about-panel" id="panel-free">
+      <h3>Что бесплатно</h3>
+      <ul>
+        <li>Полный доступ к каталогу и контактам.</li>
+        <li>Поиск с синонимами: «щиты» найдут и билборды, «таргет» — и контекст.</li>
+        <li>Статусы «Проверено» на карточках.</li>
+        <li>UTM-переходы: каждая площадка знает, что вы пришли из каталога.</li>
+      </ul>
+      <p style="margin-top:8px">Без регистрации и оплаты — навсегда.</p>
+    </div>
+
+    <div class="about-panel" id="panel-sub">
+      <h3>Что даёт подписка</h3>
+      <ul>
+        <li>Заявка на рекламную кампанию под ключ: выберите регионы и бюджет — мы подберём площадки и сведём вас с агентствами.</li>
+        <li>Глубокая аналитика переходов за 60–90 дней: не просто клики, а поведение.</li>
+        <li>Полный технический и коммерческий аудит площадки перед закупкой.</li>
+        <li>Расширенные фильтры: по охватам, ЦА, ценам.</li>
+        <li>Экспорт базы контактов в Excel/CSV для вашей CRM.</li>
+        <li>Приоритетная поддержка и помощь в переговорах с площадками.</li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<!-- ===================== MAIN ===================== -->
+<main>
+  <div class="wrap">
+
+    <section class="hero">
+      <h1>Вы получите: Premium</h1>
+      <p class="lead">Бесплатная версия помогает найти контакты. Premium-версия помогает не слить бюджет и масштабировать результат.</p>
+    </section>
+
+    <div class="cards">
+      <div class="card"><div class="ico">🎯</div><h3>Кампания под ключ</h3><p>Выберите регионы и бюджет — мы подберём площадки по всей России и сведём вас с агентствами.</p></div>
+      <div class="card"><div class="ico">📊</div><h3>Глубокая аналитика переходов за 60–90 дней</h3><p>Не просто клики, а поведение: откуда приходят, что смотрят, куда уходят.</p></div>
+      <div class="card"><div class="ico">🧪</div><h3>Полный технический и коммерческий аудит площадки</h3><p>Перед закупкой — проверка площадки по всем параметрам.</p></div>
+      <div class="card"><div class="ico">🔎</div><h3>Расширенные фильтры поиска</h3><p>По охватам, ЦА, ценам — находите площадки точнее под вашу задачу.</p></div>
+      <div class="card"><div class="ico">📤</div><h3>Экспорт базы контактов в Excel/CSV</h3><p>Выгрузка каталога для вашей CRM — одним файлом.</p></div>
+      <div class="card"><div class="ico">🤝</div><h3>Приоритетная поддержка</h3><p>Помощь в переговорах с площадками: формулировки, цены, гарантии.</p></div>
+    </div>
+
+    <!-- ========== БЛОК 1: ЗАЯВКА (на всю ширину) ========== -->
+    <section class="panel" id="lead">
+      <h2>Оставьте заявку</h2>
+      <p class="panel-sub">Мы свяжемся с вами в течение 24 часов, оформим подписку и откроем доступ.</p>
+
+      <form id="leadForm" novalidate>
+        <div class="field short">
+          <label for="f-name">Ваше имя <span class="req">*</span></label>
+          <input type="text" id="f-name" name="name" autocomplete="name" required>
+        </div>
+
+        <div class="field short">
+          <label for="f-contact">Email или Max для связи <span class="req">*</span></label>
+          <input type="text" id="f-contact" name="contact" autocomplete="email" required>
+        </div>
+
+        <div class="field full">
+          <label for="f-who">Кто вы</label>
+          <textarea id="f-who" name="who" rows="4" placeholder="Например: маркетолог, ищу площадки для клиента / владелец Telegram-канала / агентство…"></textarea>
+        </div>
+
+        <p class="fine">Нажимая «Отправить», вы соглашаетесь на обработку указанных данных для связи с вами.</p>
+        <button type="submit" class="btn-send" id="sendBtn">Отправить</button>
+        <div id="formOk" class="form-ok">Заявка отправлена — ответим в течение 24 часов.</div>
+      </form>
+    </section>
+
+    <!-- ========== БЛОК 2: ПРЕМИУМ (на всю ширину) ========== -->
+    <section class="panel" id="premium">
+      <h2>Оформить премиум</h2>
+      <p class="panel-sub">Оплата и активация доступа — после короткой сверки заявки, без лишних шагов.</p>
+
+      <a class="btn-premium" href="https://yookassa.ru/my/i/awaYcnS4WmQy/l" target="_blank" rel="noopener">Оформить премиум</a>
+
+      <p class="premium-note"><strong>После оформления премиум на сайте будут доступны дополнительные возможности!</strong></p>
+      <ul class="premium-list">
+        <li>🔍 <b>Расширенные фильтры:</b> по охватам, ЦА, ценам.</li>
+        <li>📤 <b>Экспорт базы контактов в Excel/CSV</b> для вашей CRM.</li>
+        <li>📈 <b>Глубокая аналитика переходов за 60–90 дней:</b> не просто клики, а поведение.</li>
+      </ul>
+    </section>
+
+  </div>
+</main>
+
+<!-- ===================== FOOTER ===================== -->
+<footer>
+  <div class="wrap">
+    AD Catalog Russia — каталог рекламных площадок и агентств России<br>
+    Контакты. Почта: <a href="mailto:ad-catalog-ru@ya.ru">ad-catalog-ru@ya.ru</a>
+  </div>
+</footer>
+
+<!-- ===================== YANDEX METRIKA ===================== -->
+<script type="text/javascript">
+   (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+   m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+   (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+   ym(114270099, "init", { clickmap:true, trackLinks:true, accurateTrackBounce:true });
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/114270099" style="position:absolute; left:-9999px;" alt=""></div></noscript>
+
+<!-- ===================== SCRIPT ===================== -->
+<script>
+// ---------- Пилюли «О проекте» ----------
+document.querySelectorAll('.pill').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var id = 'panel-' + btn.dataset.panel;
+    var panel = document.getElementById(id);
+    var wasOpen = panel.classList.contains('open');
+    document.querySelectorAll('.about-panel').forEach(function(p){ p.classList.remove('open'); });
+    document.querySelectorAll('.pill').forEach(function(p){ p.classList.remove('active'); });
+    if (!wasOpen) {
+      panel.classList.add('open');
+      btn.classList.add('active');
+    }
+  });
+});
+
+// ---------- Отправка заявки ----------
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxSJS8IS5Kspks6K3_0s_FRd6ViCDkZeWMpJjhOEHfxlIe8WbvSlETwcrt3fdVT33A/exec';
+const FALLBACK_EMAIL = 'ad-catalog-ru@ya.ru';
+
+document.getElementById('leadForm').addEventListener('submit', function(e){
+  e.preventDefault();
+
+  var name = document.getElementById('f-name').value.trim();
+  var contact = document.getElementById('f-contact').value.trim();
+  var who = document.getElementById('f-who').value.trim();
+
+  if (!name || !contact) {
+    alert('Заполните имя и контакт для связи.');
+    return;
+  }
+
+  var btn = document.getElementById('sendBtn');
+  btn.disabled = true;
+  btn.textContent = 'Отправляем…';
+
+  var payload = JSON.stringify({
+    name: name,
+    contact: contact,
+    who: who,
+    source: 'premium.html'
+  });
+
+  fetch(APPS_SCRIPT_URL, {
+    method: 'POST',
+    // text/plain — чтобы браузер не отправлял preflight-запрос (CORS)
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: payload
+  }).then(function(r){
+    if (r.ok) {
+      showOk();
+    } else {
+      fallbackMail(name, contact, who);
+    }
+  }).catch(function(){
+    fallbackMail(name, contact, who);
+  });
+
+  function showOk(){
+    btn.disabled = false;
+    btn.textContent = 'Отправить';
+    document.getElementById('formOk').classList.add('show');
+    document.getElementById('leadForm').reset();
+  }
+
+  function fallbackMail(n, c, w){
+    // Страховка: открываем почтовый клиент с заполненным письмом
+    var subject = encodeURIComponent('Заявка с premium.html — AD Catalog Russia');
+    var body = encodeURIComponent('Имя: ' + n + '\nКонтакт: ' + c + '\nКто вы: ' + w);
+    window.location.href = 'mailto:' + FALLBACK_EMAIL + '?subject=' + subject + '&body=' + body;
+    btn.disabled = false;
+    btn.textContent = 'Отправить';
+    showOk();
+  }
+});
+</script>
+
+</body>
+</html>
