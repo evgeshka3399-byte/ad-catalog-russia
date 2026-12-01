@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Premium — AD Catalog Russia</title>
+<meta name="description" content="Premium AD Catalog Russia: кампания под ключ, глубокая аналитика, аудит площадок, расширенные фильтры и экспорт контактов.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231c1c1c'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='14' font-weight='bold' fill='%234fc3f7' text-anchor='middle'%3EAD%3C/text%3E%3C/svg%3E">
+<!-- TODO(METRICA): счётчик Яндекс.Метрики ID 114270099 -->
+<script>
+(function(m,e,t,r,i,k,a){k=m.createElement(t);a=m.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNode.insertBefore(k,a);})
+(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");
+ym(114270099,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/114270099" style="position:absolute;left:-9999px" alt=""></div></noscript>
+<style>
+:root{
+  --bg:#1c1c1c; --bg2:#2a2a2a; --card:#232323; --line:#3a3a3a;
+  --text:#e8e8e8; --muted:#a8a8a8;
+  --accent:#4fc3f7; --accent2:#26c6da; --accent3:#29b6f6;
+  --good:#66bb6a; --warn:#ffd54f;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:16px/1.55 "Segoe UI",system-ui,Arial,sans-serif;min-height:100vh}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+
+/* ===== Шапка (как на главной) ===== */
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0 4px;flex-wrap:wrap}
+.topbar .note{font-size:14px;color:var(--muted);text-align:right;max-width:420px}
+.topbar .note b{color:var(--text)}
+.backlink{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg2);
+  color:var(--text);border-radius:24px;padding:8px 16px;font-size:14px;transition:border-color .15s,transform .15s}
+.backlink:hover{border-color:var(--accent);text-decoration:none;transform:translateX(-2px)}
+
+/* Контакты в шапке */
+.contacts-row{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:6px 0 2px;font-size:14px;color:var(--muted)}
+.contacts-row a{color:var(--accent)}
+
+/* ===== Объёмный логотип (как на главной) ===== */
+.logo-block{padding:18px 0 10px;text-align:center}
+.logo3d{display:inline-block;font-weight:800;letter-spacing:3px;font-size:clamp(26px,5vw,44px);
+  color:var(--accent);text-transform:uppercase;position:relative;
+  text-shadow:2px 2px 0 #1565c0,4px 4px 0 #0d47a1,6px 6px 0 #0a2f5c,8px 8px 14px rgba(0,0,0,.6)}
+.logo-sub{color:var(--muted);font-size:14px;margin-top:8px;letter-spacing:.5px}
+
+/* ===== Строка «О проекте:» + ярлыки (как на главной, без «Premium?») ===== */
+.about-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 0 6px}
+.about-label{color:var(--muted);font-size:15px;white-space:nowrap}
+.tag{position:relative}
+.tag-btn{display:inline-flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--line);
+  color:var(--text);border-radius:14px;padding:10px 14px;font-size:14px;cursor:pointer;
+  transition:border-color .15s,background .15s;user-select:none}
+.tag-btn:hover,.tag.active .tag-btn{border-color:var(--accent);background:#2e2e2e}
+.tag-btn .ico{font-size:16px}
+.popover{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%) translateY(6px);
+  width:min(420px,86vw);background:#242424;border:1px solid var(--accent);border-radius:16px;
+  padding:16px 18px;font-size:14px;line-height:1.55;color:var(--text);
+  box-shadow:0 14px 40px rgba(0,0,0,.55);opacity:0;visibility:hidden;transition:opacity .15s,transform .15s;z-index:50}
+.tag:hover .popover,.tag.active .popover{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0)}
+.popover h4{font-size:15px;margin-bottom:8px;color:var(--accent)}
+.popover ol,.popover ul{padding-left:20px;display:grid;gap:8px}
+.popover b{color:var(--accent2)}
+.faq-item{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.faq-q{cursor:pointer;color:var(--accent);font-weight:600}
+.faq-a{display:none;padding-top:6px;color:var(--muted)}
+.faq-item.open .faq-a{display:block}
+
+/* ===== Основной контент премиума ===== */
+.hero{padding:26px 0 6px;text-align:center}
+.hero h1{font-size:clamp(24px,4vw,34px);font-weight:700}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{color:var(--muted);margin-top:8px}
+
+.section-title{font-size:22px;font-weight:700;margin:30px 0 14px;color:var(--accent)}
+.benefits{display:grid;gap:12px}
+.benefit{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px;
+  display:flex;gap:12px;align-items:flex-start;transition:border-color .15s}
+.benefit:hover{border-color:var(--accent)}
+.benefit .ico{font-size:20px;line-height:1.3}
+.benefit p{font-size:15px}
+
+.note24{margin:22px 0;padding:14px 18px;border:1px dashed var(--accent);border-radius:14px;
+  background:rgba(79,195,247,.06);font-size:15px}
+
+/* Форма */
+.form-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:640px}
+.form-card label{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px}
+.form-card label:first-child{margin-top:0}
+.form-card input,.form-card textarea{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--text);
+  border-radius:12px;padding:12px 14px;font-size:15px;font-family:inherit;transition:border-color .15s}
+.form-card input:focus,.form-card textarea:focus{outline:none;border-color:var(--accent)}
+.form-card textarea{min-height:96px;resize:vertical}
+.form-status{display:none;margin-top:12px;padding:10px 14px;border-radius:10px;font-size:14px}
+.form-status.ok{display:block;background:rgba(102,187,106,.15);color:var(--good);border:1px solid var(--good)}
+.form-status.err{display:block;background:rgba(239,83,80,.12);color:#ef9a9a;border:1px solid #ef5350}
+.btn{display:inline-block;border:none;cursor:pointer;border-radius:14px;font-family:inherit;
+  font-size:15px;font-weight:600;padding:12px 26px;transition:transform .15s,filter .15s}
+.btn:active{transform:scale(.98)}
+.btn-submit{margin-top:18px;background:linear-gradient(135deg,var(--accent3),var(--accent2));color:#0b2230}
+.btn-submit:hover{filter:brightness(1.08)}
+
+/* Крупная плашка оплаты */
+.pay-block{margin:34px 0 10px;text-align:center}
+.pay-btn{display:inline-block;width:100%;max-width:640px;padding:20px 28px;border-radius:18px;
+  font-size:19px;font-weight:700;text-align:center;color:#0b2230;
+  background:linear-gradient(135deg,var(--accent),var(--accent2),var(--accent3));
+  box-shadow:0 10px 30px rgba(38,198,218,.25);transition:transform .15s,box-shadow .15s}
+.pay-btn:hover{text-decoration:none;transform:translateY(-2px);box-shadow:0 14px 38px rgba(38,198,218,.35)}
+.pay-note{color:var(--muted);font-size:13px;margin-top:10px}
+
+/* Подвал */
+footer{margin-top:44px;border-top:1px solid var(--line);padding:22px 0 34px;text-align:center;color:var(--muted);font-size:14px}
+footer .mail{color:var(--accent)}
+.stats-slot{margin-top:18px;min-height:12px}
+
+@media (max-width:640px){
+  .topbar{justify-content:center;text-align:center}
+  .topbar .note{text-align:center}
+  .contacts-row{justify-content:center}
+  .about-row{gap:8px}
+  .tag-btn{padding:9px 12px;font-size:13px}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- Шапка: возврат + заметка (как на макете «Страница 2») -->
+  <div class="topbar">
+    <a class="backlink" href="/">← Вернуться на главную</a>
+    <div class="note">После оформления <b>премиум</b> на сайте будут доступны дополнительные возможности!</div>
+  </div>
+
+  <!-- Контакты в шапке, как на главной -->
+  <div class="contacts-row">Контакты: <a href="mailto:ad-catalog-ru@ya.ru">ad-catalog-ru@ya.ru</a></div>
+
+  <!-- Объёмный логотип -->
+  <div class="logo-block">
+    <div class="logo3d">AD Catalog Russia</div>
+    <div class="logo-sub">каталог рекламных площадок и агентств России</div>
+  </div>
+
+  <!-- Строка «О проекте:» — те же ярлыки, что на главной, без «Premium?» -->
+  <div class="about-row">
+    <span class="about-label">О проекте:</span>
+
+    <div class="tag">
+      <button type="button" class="tag-btn"><span class="ico">⚙️</span>Как это работает?</button>
+      <div class="popover">
+        <h4>Как это работает?</h4>
+        <ol>
+          <li><b>Найдите площадки.</b> Откройте каталог, выберите регион и город или введите запрос в поиск: «щиты» найдут и билборды, «таргет» — и контекст.</li>
+          <li><b>Изучите карточку.</b> Охват аудитории, цена «от», контакты, соцсети и статус проверки — всё на одной карточке.</li>
+          <li><b>Свяжитесь или подайте заявку.</b> Позвоните напрямую или оставьте заявку — за 24 часа предложим подборку площадок под вашу задачу.</li>
+          <li><b>С Premium — кампания под ключ.</b> Выбираете регионы и бюджет, мы подбираем площадки, сводим вас с агентствами и ведём кампанию до отчёта.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="tag">
+      <button type="button" class="tag-btn"><span class="ico">📘</span>Важные понятия</button>
+      <div class="popover">
+        <h4>Важные понятия</h4>
+        <ul>
+          <li><b>Площадка</b> — сайт, СМИ, Telegram-канал или паблик ВК, который размещает рекламу. В каталог попадают только площадки, прошедшие проверку.</li>
+          <li><b>Агентство</b> — маркетолог или студия, которая подбирает рекламные каналы клиентам.</li>
+          <li><b>Freemium-модель</b> — базовый доступ к каталогу бесплатен, платная подписка открывает аналитику, аудит и приоритетную поддержку.</li>
+          <li><b>UTM-метки</b> — добавки к ссылкам, которые показывают, сколько людей перешло на сайт площадки именно через наш каталог.</li>
+          <li><b>Статус «Проверено»</b> — мы связались с владельцем, проверили сайт на вирусы и подтвердили актуальность контактов.</li>
+          <li><b>Кампания под ключ</b> — вы задаёте регионы, типы рекламы и бюджет, мы подбираем площадки по всей России и организуем работу с агентствами.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="tag">
+      <button type="button" class="tag-btn"><span class="ico">❓</span>Частые вопросы</button>
+      <div class="popover">
+        <h4>Частые вопросы</h4>
+        <div class="faq-item">
+          <div class="faq-q">Как попасть в каталог?</div>
+          <div class="faq-a">Заполните форму на этой странице — отметьте, что вы владелец площадки. Мы проверим данные и добавим вас бесплатно.</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">Сколько это стоит?</div>
+          <div class="faq-a">Базовый доступ к каталогу и контактам бесплатен навсегда. Аналитика, аудит площадок и кампании под ключ — в подписке Premium.</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">Что значит статус «Проверено»?</div>
+          <div class="faq-a">Мы лично связались с владельцем площадки, проверили сайт на вирусы и подтвердили актуальность контактов.</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">Как работает аналитика по UTM?</div>
+          <div class="faq-a">Каждая ссылка в каталоге размечена UTM-метками. Переходы с каталога видны в отчётах — вы платите только за реальную аудиторию.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tag">
+      <button type="button" class="tag-btn"><span class="ico">🎁</span>Что бесплатно</button>
+      <div class="popover">
+        <h4>Что бесплатно</h4>
+        <ul>
+          <li>Полный доступ к каталогу и контактам.</li>
+          <li>Поиск с синонимами: «щиты» найдут и билборды, «таргет» — и контекст.</li>
+          <li>Статусы «Проверено» на карточках.</li>
+          <li>UTM-переходы: каждая площадка знает, что вы пришли из каталога.</li>
+        </ul>
+        <p style="margin-top:8px;color:var(--muted)">Без регистрации и оплаты — навсегда.</p>
+      </div>
+    </div>
+
+    <div class="tag">
+      <button type="button" class="tag-btn"><span class="ico">⭐</span>Что даёт подписка</button>
+      <div class="popover">
+        <h4>Что даёт подписка</h4>
+        <ul>
+          <li>Заявка на рекламную кампанию под ключ: выберите регионы и бюджет — мы подберём площадки и сведём вас с агентствами.</li>
+          <li>Глубокая аналитика переходов за 60–90 дней: не просто клики, а поведение.</li>
+          <li>Полный технический и коммерческий аудит площадки перед закупкой.</li>
+          <li>Расширенные фильтры: по охватам, ЦА, ценам.</li>
+          <li>Экспорт базы контактов в Excel/CSV для вашей CRM.</li>
+          <li>Приоритетная поддержка и помощь в переговорах с площадками.</li>
+        </ul>
+      </div>
+    </div>
+    <!-- Ярлык «Premium?» на премиум-странице не ставим — пользователь уже здесь -->
+  </div>
+
+  <!-- Контент премиума -->
+  <section class="hero">
+    <h1>Вы получите: <em>Premium</em></h1>
+    <p>Бесплатная версия помогает найти контакты. Premium-версия помогает не слить бюджет и масштабировать результат.</p>
+  </section>
+
+  <h2 class="section-title">Что входит в подписку</h2>
+  <div class="benefits">
+    <div class="benefit"><span class="ico">🎯</span><p><b>Кампания под ключ:</b> выберите регионы и бюджет — мы подберём площадки по всей России и сведём вас с агентствами.</p></div>
+    <div class="benefit"><span class="ico">📊</span><p><b>Глубокая аналитика переходов за 60–90 дней:</b> не просто клики, а поведение.</p></div>
+    <div class="benefit"><span class="ico">🧪</span><p><b>Полный технический и коммерческий аудит площадки</b> перед закупкой.</p></div>
+    <div class="benefit"><span class="ico">🔎</span><p><b>Расширенные фильтры поиска</b> (по охватам, ЦА, ценам).</p></div>
+    <div class="benefit"><span class="ico">📤</span><p><b>Экспорт базы контактов в Excel/CSV</b> для вашей CRM.</p></div>
+    <div class="benefit"><span class="ico">🤝</span><p><b>Приоритетная поддержка и помощь в переговорах</b> с площадками.</p></div>
+  </div>
+
+  <div class="note24">Оставьте заявку — мы свяжемся с вами в течение 24 часов, оформим подписку и откроем доступ.</div>
+
+  <!-- Форма заявки -->
+  <div class="form-card">
+    <form id="premForm" novalidate>
+      <label for="f-name">Ваше имя *</label>
+      <input id="f-name" name="name" type="text" required autocomplete="name" placeholder="Иван">
+
+      <label for="f-contact">Email или Мах для связи *</label>
+      <input id="f-contact" name="contact" type="text" required placeholder="you@mail.ru или ник в Мах">
+
+      <label for="f-about">Кто вы</label>
+      <textarea id="f-about" name="about" placeholder="Напишите, кто вы: владелец площадки (хотите в каталог) или агентство/маркетолог (нужен отчёт)"></textarea>
+
+      <button type="submit" class="btn btn-submit">Отправить</button>
+      <div id="formStatus" class="form-status"></div>
+    </form>
+  </div>
+
+  <!-- Крупная плашка оплаты. TODO(PAYMENT_URL): вписать ссылку ЮKassa в PAYMENT_URL ниже -->
+  <div class="pay-block">
+    <a id="payBtn" class="pay-btn" href="mailto:ad-catalog-ru@ya.ru?subject=Оформление%20премиум%20AD%20Catalog%20Russia">Оформить премиум / Подключить площадку</a>
+    <div class="pay-note">Оплата и активация доступа — после короткой сверки заявки, без лишних шагов.</div>
+  </div>
+
+  <footer>
+    Контакты. Почта: <a class="mail" href="mailto:ad-catalog-ru@ya.ru">ad-catalog-ru@ya.ru</a>
+    <div class="stats-slot"><!-- место под метку статистики переходов — счётчик Метрики уже вшит в head --></div>
+  </footer>
+</div>
+
+<script>
+/* ===== КОНСТАНТЫ ===== */
+/* TODO(APPS_SCRIPT_URL): адрес Apps Script для записи заявок в Google Таблицу.
+   Пока пусто — заявка уходит письмом на почту проекта. */
+const APPS_SCRIPT_URL = "";
+const CONTACT_EMAIL = "ad-catalog-ru@ya.ru";
+
+/* TODO(PAYMENT_URL): ссылка оплаты (ЮKassa). Название платёжной системы в интерфейсе не упоминаем. */
+const PAYMENT_URL = "";
+if (PAYMENT_URL) document.getElementById("payBtn").href = PAYMENT_URL;
+
+/* ===== Ярлыки «О проекте»: тап-открытие / тап-закрытие на тач-устройствах ===== */
+document.querySelectorAll(".tag").forEach(function(tag){
+  const btn = tag.querySelector(".tag-btn");
+  btn.addEventListener("click", function(e){
+    e.stopPropagation();
+    const wasActive = tag.classList.contains("active");
+    document.querySelectorAll(".tag.active").forEach(t => t.classList.remove("active"));
+    if (!wasActive) tag.classList.add("active");
+  });
+});
+document.addEventListener("click", function(){
+  document.querySelectorAll(".tag.active").forEach(t => t.classList.remove("active"));
+});
+
+/* ===== FAQ-аккордеон внутри окошка ===== */
+document.querySelectorAll(".faq-q").forEach(function(q){
+  q.addEventListener("click", function(e){
+    e.stopPropagation();
+    q.parentElement.classList.toggle("open");
+  });
+});
+
+/* ===== Форма заявки ===== */
+const form = document.getElementById("premForm");
+const statusBox = document.getElementById("formStatus");
+
+function showStatus(cls, text){
+  statusBox.className = "form-status " + cls;
+  statusBox.textContent = text;
+}
+
+form.addEventListener("submit", function(e){
+  e.preventDefault();
+  const name = form.name.value.trim();
+  const contact = form.contact.value.trim();
+  const about = form.about.value.trim();
+  if (!name || !contact){ showStatus("err", "Заполните имя и контакт для связи."); return; }
+
+  if (ym) ym(114270099, "reachGoal", "premium_request");
+
+  if (APPS_SCRIPT_URL){
+    /* Отправка в Google Таблицу через Apps Script */
+    fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {"Content-Type": "text/plain;charset=utf-8"},
+      body: JSON.stringify({page: "premium", name: name, contact: contact, about: about, ts: new Date().toISOString()})
+    }).then(() => { showStatus("ok", "Заявка отправлена! Свяжемся с вами в течение 24 часов."); form.reset(); })
+      .catch(() => mailFallback());
+  } else {
+    /* Временный режим: письмо на почту проекта */
+    mailFallback();
+  }
+
+  function mailFallback(){
+    const body = encodeURIComponent("Заявка Premium\nИмя: " + name + "\nКонтакт: " + contact + "\nКто вы: " + (about || "не указано"));
+    window.location.href = "mailto:" + CONTACT_EMAIL + "?subject=" + encodeURIComponent("Заявка Premium AD Catalog Russia") + "&body=" + body;
+    showStatus("ok", "Открываем почту для отправки заявки…");
+  }
+});
+</script>
+</body>
+</html>
