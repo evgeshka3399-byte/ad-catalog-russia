@@ -280,52 +280,6 @@
         }
         @media (max-width: 640px) { .grid { column-count: 2; } .search-row { flex-wrap: wrap; } }
         @media (max-width: 430px) { .grid { column-count: 1; } .nav-item { flex: 1 1 45%; } }
-
-        /* ===== PREMIUM (тестовый доступ) ===== */
-        .pm-hidden { display: none !important; }
-        .card { position: relative; }
-        .pm-check {
-            position: absolute; top: 10px; right: 10px; z-index: 2;
-            background: rgba(0, 0, 0, 0.55); border-radius: 6px; padding: 3px;
-        }
-        .pm-check input { width: 16px; height: 16px; cursor: pointer; accent-color: #d4af37; }
-        .pm-badge {
-            display: inline-block; font-size: 0.68rem; color: var(--gold);
-            border: 1px solid var(--gold); border-radius: 8px; padding: 1px 6px;
-            margin-left: 6px; vertical-align: middle;
-        }
-        .pm-test-btn {
-            margin-top: 8px; padding: 7px 14px; border-radius: 10px;
-            border: 1px solid var(--gold); background: transparent;
-            color: var(--gold); cursor: pointer; font-size: 0.85rem;
-        }
-        .pm-test-btn:hover { background: rgba(212, 175, 55, 0.12); }
-        .pm-modal-overlay {
-            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7);
-            display: flex; align-items: center; justify-content: center; z-index: 50;
-        }
-        .pm-modal-overlay[hidden] { display: none; }
-        .pm-modal {
-            background: var(--bg-panel); border: 1px solid var(--border); border-radius: 16px;
-            width: min(880px, 94vw); max-height: 86vh; overflow: auto; padding: 18px 20px;
-        }
-        .pm-modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-        .pm-modal-head h3 { margin: 0; }
-        .pm-report-hint { color: var(--text-dim); font-size: 0.9rem; margin: 0 0 12px; }
-        .pm-report-btn {
-            display: block; width: 100%; text-align: left; padding: 12px 14px; margin: 8px 0;
-            border-radius: 12px; border: 1px solid var(--border);
-            background: var(--bg-card); color: var(--text); cursor: pointer;
-        }
-        .pm-report-btn:hover { border-color: var(--gold); }
-        .pm-report-btn .pm-rb-desc { display: block; color: var(--text-dim); font-size: 0.82rem; margin-top: 4px; }
-        .pm-report-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 10px 0; }
-        .pm-report-table th, .pm-report-table td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
-        .pm-report-table th { background: rgba(255, 255, 255, 0.04); }
-        .pm-csv-btn {
-            padding: 9px 18px; border-radius: 10px; border: 1px solid var(--gold);
-            background: transparent; color: var(--gold); cursor: pointer; margin: 4px 0 8px;
-        }
     </style>
 </head>
 <body>
@@ -508,20 +462,13 @@
                 <select id="cityFilter" disabled><option value="">Город: Сначала выберите регион</option></select>
                 <select id="typeFilter"><option value="">Типы площадок: Все типы</option></select>
                 <button id="resetFilters" class="btn-reset">Сброс</button>
-                <button id="pmReportsBtn" class="btn-reset pm-hidden" type="button">📄 Отчёты</button>
             </div>
 
             <div class="premium-filters" id="premiumFilters">
                 <select id="budgetMin"><option value="">Бюджет: от</option></select>
                 <select id="budgetMax"><option value="">Бюджет: до</option></select>
                 <select id="audienceMin"><option value="">Охват: от</option></select>
-                <select id="audienceMax"><option value="">Охват: до</option></select>
-                <select id="caFilter">
-                    <option value="">ЦА: любая</option>
-                    <option value="b2b">ЦА: B2B (бизнес)</option>
-                    <option value="b2c">ЦА: B2C (люди)</option>
-                </select>
-                <button class="btn-reset" id="exportCsv" type="button">Сформировать отчёт: Контакты</button>
+                <button class="btn-reset" id="exportCsv" type="button">Экспорт в Excel/CSV</button>
             </div>
             <div class="premium-lock" id="premiumLock">
                 Расширенные фильтры (бюджет, охват, экспорт) доступны в Premium.
@@ -537,19 +484,7 @@
 
     <footer>
         AD Catalog Russia — каталог рекламных площадок и агентств России
-        <div><button id="pmTestToggle" class="pm-test-btn" type="button">🔓 Включить Premium (тест)</button></div>
     </footer>
-
-    <!-- ===== МОДАЛКА ОТЧЁТОВ (Premium) ===== -->
-    <div class="pm-modal-overlay" id="pmModalOverlay" hidden>
-        <div class="pm-modal" role="dialog" aria-modal="true" aria-label="Отчёты Premium">
-            <div class="pm-modal-head">
-                <h3>Отчёты Premium</h3>
-                <button id="pmModalClose" class="btn-reset" type="button">✕ Закрыть</button>
-            </div>
-            <div class="pm-modal-body" id="pmModalBody"></div>
-        </div>
-    </div>
 
     <script>
         // ================= НАСТРОЙКИ =================
@@ -582,8 +517,6 @@
             setupEventListeners();
             setupPopovers();
             applyPremiumState();
-            setupPremiumToggle();
-            setupReports();
         });
 
         // ================= ЗАГРУЗКА ДАННЫХ =================
@@ -591,14 +524,14 @@
             try {
                 const response = await fetch(API_URL);
                 if (!response.ok) throw new Error('API недоступен');
-                allData = await response.json(); allData.forEach((it, i) => it._id = i);
+                allData = await response.json();
                 if (!Array.isArray(allData) || !allData.length) throw new Error('Пустой ответ API');
                 populateFilters();
                 renderResults(allData);
             } catch (e) {
                 try {
                     const response = await fetch(FALLBACK_URL);
-                    allData = await response.json(); allData.forEach((it, i) => it._id = i);
+                    allData = await response.json();
                     populateFilters();
                     renderResults(allData);
                 } catch (err) {
@@ -623,7 +556,7 @@
         }
 
         // ================= ИКОНКИ КОНТАКТОВ (SVG) =================
-        // Исправлено: иконки ВК и Телеграм больше не перепутаны местами.
+        // ВК и Телеграм поменяны местами по замечанию.
         function svgPhone() {
             return '<svg width="13" height="13" viewBox="0 0 24 24"><path d="M6.6 10.8c1.5 2.9 3.8 5.2 6.7 6.7l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.5.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.9 21 3 13.1 3 3.5c0-.6.4-1 1-1h3.3c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.5.1.4 0 .7-.2 1z" fill="#7dd97d"/></svg>';
         }
@@ -631,10 +564,10 @@
             return '<svg width="13" height="13" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="#4d9fff"/><path d="M3 7l9 6 9-6" stroke="#1c1c1c" stroke-width="2" fill="none"/></svg>';
         }
         function svgVK() {
-            return '<svg width="14" height="14" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#0077FF"/><text x="12" y="16.5" font-size="9.5" font-weight="bold" fill="#fff" text-anchor="middle" font-family="Arial">VK</text></svg>';
+            return '<svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#2AABEE"/><path d="M17.5 7L5.8 11.6c-.6.2-.6.9 0 1.1l2.9 1 1.1 3.4c.2.5.8.6 1.2.2l1.6-1.6 3 2.2c.4.3 1 .1 1.1-.4l2-9.6c.1-.7-.5-1.1-1.2-.9z" fill="#fff"/></svg>';
         }
         function svgTG() {
-            return '<svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#2AABEE"/><path d="M17.5 7L5.8 11.6c-.6.2-.6.9 0 1.1l2.9 1 1.1 3.4c.2.5.8.6 1.2.2l1.6-1.6 3 2.2c.4.3 1 .1 1.1-.4l2-9.6c.1-.7-.5-1.1-1.2-.9z" fill="#fff"/></svg>';
+            return '<svg width="14" height="14" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#0077FF"/><text x="12" y="16.5" font-size="9.5" font-weight="bold" fill="#fff" text-anchor="middle" font-family="Arial">VK</text></svg>';
         }
         function svgMax() {
             return '<svg width="14" height="14" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#FF4D2E"/><text x="12" y="17" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle" font-family="Arial">M</text></svg>';
@@ -675,7 +608,14 @@
                 typeSelect.appendChild(o);
             });
 
-            if (pmActive()) populatePremiumFilters();
+            if (PREMIUM_ENABLED) {
+                const budgets = [...new Set(allData.map(i => Number(i.price_from)).filter(n => n > 0))].sort((a, b) => a - b);
+                const bm = document.getElementById('budgetMin'), bx = document.getElementById('budgetMax');
+                budgets.forEach(v => {
+                    bm.insertAdjacentHTML('beforeend', '<option value="' + v + '">от ' + v.toLocaleString('ru-RU') + ' руб.</option>');
+                    bx.insertAdjacentHTML('beforeend', '<option value="' + v + '">до ' + v.toLocaleString('ru-RU') + ' руб.</option>');
+                });
+            }
         }
 
         function updateCities() {
@@ -727,17 +667,13 @@
                 if (city && item.city !== city) return false;
                 if (type && item.category !== type) return false;
 
-                if (pmActive()) {
+                if (PREMIUM_ENABLED) {
                     const bMin = Number(document.getElementById('budgetMin').value);
                     const bMax = Number(document.getElementById('budgetMax').value);
                     const aMin = Number(document.getElementById('audienceMin').value);
-                    const aMax = Number(document.getElementById('audienceMax').value);
-                    const ca = document.getElementById('caFilter').value;
                     if (bMin && Number(item.price_from) < bMin) return false;
                     if (bMax && Number(item.price_from) > bMax) return false;
                     if (aMin && Number(item.audience_max) < aMin) return false;
-                    if (aMax && Number(item.audience_max) > aMax) return false;
-                    if (ca && caType(item) !== ca) return false;
                 }
 
                 if (search) {
@@ -749,7 +685,6 @@
             });
 
             document.getElementById('countResult').textContent = filtered.length;
-            lastFiltered = filtered;
             renderResults(filtered);
         }
 
@@ -759,10 +694,6 @@
             document.getElementById('cityFilter').disabled = true;
             document.getElementById('typeFilter').value = '';
             document.getElementById('globalSearch').value = '';
-            if (pmActive()) {
-                ['budgetMin', 'budgetMax', 'audienceMin', 'audienceMax', 'caFilter']
-                    .forEach(id => { document.getElementById(id).value = ''; });
-            }
             applyFilters();
         }
 
@@ -781,23 +712,10 @@
             });
 
             grid.querySelectorAll('.card[data-url]').forEach(card => {
-                const go = () => {
-                    window.open(card.dataset.url, '_blank', 'noopener');
-                    trackCardClick(card.dataset.name || '');
-                };
+                const go = () => { window.open(card.dataset.url, '_blank', 'noopener'); };
                 card.addEventListener('click', go);
                 card.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
             });
-
-            if (pmActive()) {
-                grid.querySelectorAll('.pm-check input').forEach(cb => {
-                    cb.addEventListener('click', e => e.stopPropagation());
-                    cb.addEventListener('change', () => {
-                        const idx = Number(cb.dataset.pmIdx);
-                        if (cb.checked) pmSelected.add(idx); else pmSelected.delete(idx);
-                    });
-                });
-            }
         }
 
         function buildContacts(item) {
@@ -846,12 +764,7 @@
                 ? '<div class="desc">' + escapeHtml(String(item.specialization)) + '</div>'
                 : '';
 
-            const pmExtras = pmActive()
-                ? '<label class="pm-check" title="Выбрать для отчёта Premium"><input type="checkbox" data-pm-idx="' + item._id + '"' + (pmSelected.has(item._id) ? ' checked' : '') + '></label><span class="pm-badge">Premium</span>'
-                : '';
-
-            return '<div class="card" data-url="' + escapeHtml(utmUrl) + '" data-name="' + escapeHtml(name) + '" tabindex="0" role="link" aria-label="' + escapeHtml(name) + '">' +
-                pmExtras +
+            return '<div class="card" data-url="' + escapeHtml(utmUrl) + '" tabindex="0" role="link" aria-label="' + escapeHtml(name) + '">' +
                 '<h4>' + escapeHtml(name) + '</h4>' +
                 '<div class="meta">' + escapeHtml(String(item.city || '')) + ', ' + escapeHtml(String(item.region || '')) + '</div>' +
                 desc +
@@ -893,258 +806,28 @@
         }
 
         // ================= ПРЕМИУМ =================
-        // Включённость премиума: константа ИЛИ временный тест-флаг из localStorage
-        // (ставится кнопкой «Включить Premium (тест)» в подвале; перед релизом убрать).
-        function pmActive() {
-            return PREMIUM_ENABLED || localStorage.getItem('pmTestOn') === '1';
-        }
-
-        let pmSelected = new Set(); // _id выбранных карточек
-        let lastFiltered = [];      // последняя выдача фильтрации
-
         function applyPremiumState() {
-            const on = pmActive();
-            document.getElementById('premiumFilters').classList.toggle('show', on);
-            document.getElementById('premiumLock').style.display = on ? 'none' : '';
-            document.getElementById('pmReportsBtn').classList.toggle('pm-hidden', !on);
-            const tBtn = document.getElementById('pmTestToggle');
-            if (tBtn) tBtn.textContent = on ? '🔒 Выключить Premium (тест)' : '🔓 Включить Premium (тест)';
-            if (on && allData.length && !populatePremiumFilters.done) populatePremiumFilters();
-            if (!on) pmSelected.clear();
-            if (allData.length) applyFilters();
+            if (PREMIUM_ENABLED) {
+                document.getElementById('premiumFilters').classList.add('show');
+                document.getElementById('premiumLock').style.display = 'none';
+                document.getElementById('exportCsv').addEventListener('click', exportCsv);
+            }
         }
 
-        function setupPremiumToggle() {
-            document.getElementById('pmTestToggle').addEventListener('click', () => {
-                const on = localStorage.getItem('pmTestOn') === '1';
-                if (on) localStorage.removeItem('pmTestOn'); else localStorage.setItem('pmTestOn', '1');
-                if (typeof ym === 'function') ym(114270099, 'reachGoal', 'premium_toggle_test');
-                applyPremiumState();
-            });
-            document.getElementById('exportCsv').addEventListener('click', exportCsv);
-        }
-
-        function populatePremiumFilters() {
-            const budgets = [...new Set(allData.map(i => Number(i.price_from)).filter(n => n > 0))].sort((a, b) => a - b);
-            const bm = document.getElementById('budgetMin'), bx = document.getElementById('budgetMax');
-            const am = document.getElementById('audienceMin'), ax = document.getElementById('audienceMax');
-            budgets.forEach(v => {
-                const label = v.toLocaleString('ru-RU') + ' руб.';
-                bm.insertAdjacentHTML('beforeend', '<option value="' + v + '">Бюджет: от ' + label + '</option>');
-                bx.insertAdjacentHTML('beforeend', '<option value="' + v + '">Бюджет: до ' + label + '</option>');
-            });
-            const reaches = [...new Set(allData.map(i => Number(i.audience_max)).filter(n => n > 0))].sort((a, b) => a - b);
-            reaches.forEach(v => {
-                const label = v.toLocaleString('ru-RU');
-                am.insertAdjacentHTML('beforeend', '<option value="' + v + '">Охват: от ' + label + '</option>');
-                ax.insertAdjacentHTML('beforeend', '<option value="' + v + '">Охват: до ' + label + '</option>');
-            });
-            ['budgetMin', 'budgetMax', 'audienceMin', 'audienceMax', 'caFilter'].forEach(id => {
-                document.getElementById(id).addEventListener('change', () => {
-                    if (typeof ym === 'function') ym(114270099, 'reachGoal', 'premium_filter_used');
-                    applyFilters();
-                });
-            });
-            populatePremiumFilters.done = true;
-        }
-
-        // Площадка или агентство: сначала явный type, потом category.
-        function entityKind(item) {
-            const t = String(item.type || '').toLowerCase();
-            if (t.includes('агентств')) return 'Агентство';
-            if (t.includes('площад')) return 'Площадка';
-            return String(item.category || '').toLowerCase().includes('агентств') ? 'Агентство' : 'Площадка';
-        }
-
-        // Грубая классификация ЦА по ключевым словам (демо-эвристика).
-        function caType(item) {
-            const s = [item.name, item.specialization, item.category].filter(Boolean).join(' ').toLowerCase();
-            const b2b = ['юрид', 'бухгалтер', 'b2b', 'оптов', 'производств', 'логистик', 'промышленн', 'консалт', 'страхован'];
-            const b2c = ['красот', 'спорт', 'ресторан', 'кафе', 'путешеств', 'мода', 'еда', 'знакомств', 'детск', 'детей', 'шопинг'];
-            if (b2b.some(w => s.includes(w))) return 'b2b';
-            if (b2c.some(w => s.includes(w))) return 'b2c';
-            return '';
-        }
-
-        function trackCardClick(name) {
-            if (!name) return;
-            try {
-                const stats = JSON.parse(localStorage.getItem('pmClickStats') || '{}');
-                stats[name] = (stats[name] || 0) + 1;
-                localStorage.setItem('pmClickStats', JSON.stringify(stats));
-            } catch (e) {}
-        }
-
-        function downloadCsv(rows, filename) {
+        function exportCsv() {
+            const rows = [['Название', 'Город', 'Регион', 'Тип', 'Охват от', 'Охват до', 'Цена от', 'Сайт', 'Телефон', 'Соцсети']];
+            const region = document.getElementById('regionFilter').value;
+            const city = document.getElementById('cityFilter').value;
+            const type = document.getElementById('typeFilter').value;
+            allData.filter(i => (!region || i.region === region) && (!city || i.city === city) && (!type || i.category === type))
+                .forEach(i => rows.push([i.name || '', i.city || '', i.region || '', i.category || '',
+                    i.audience_min || '', i.audience_max || '', i.price_from || '', i.url || '', i.phone || '', i.social_links || '']));
             const csv = '\uFEFF' + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
-            a.download = filename;
+            a.download = 'ad-catalog-export.csv';
             a.click();
-        }
-
-        function exportCsv() {
-            downloadCsv(buildContactsReport(pmReportItems()), 'ad-catalog-contacts.csv');
-            if (typeof ym === 'function') ym(114270099, 'reachGoal', 'premium_export_csv');
-        }
-
-        // ---------- ОТЧЁТЫ PREMIUM ----------
-        const PM_REPORTS = [
-            { id: 'contacts', name: '📄 Контакты', desc: 'Выбранные карточки одним файлом для вашей CRM' },
-            { id: 'clicks', name: '📈 Переходы по ссылкам', desc: 'UTM-ссылки и счётчик переходов по каждой карточке' },
-            { id: 'stats', name: '📊 Статистика выбранных', desc: 'Площадки и агентства раздельно: цены, охваты, регионы' },
-            { id: 'cpm', name: '⚖️ Сравнение цены и охвата', desc: 'Цена за 1000 охвата — что выгоднее' }
-        ];
-
-        function pmReportItems() {
-            return pmSelected.size ? allData.filter(i => pmSelected.has(i._id)) : lastFiltered;
-        }
-
-        function pmPlural(n) {
-            const m10 = n % 10, m100 = n % 100;
-            if (m10 === 1 && m100 !== 11) return 'карточка';
-            if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 > 20)) return 'карточки';
-            return 'карточек';
-        }
-
-        function setupReports() {
-            const overlay = document.getElementById('pmModalOverlay');
-            document.getElementById('pmReportsBtn').addEventListener('click', () => {
-                showReportMenu();
-                overlay.hidden = false;
-                if (typeof ym === 'function') ym(114270099, 'reachGoal', 'premium_report_open');
-            });
-            document.getElementById('pmModalClose').addEventListener('click', () => { overlay.hidden = true; });
-            overlay.addEventListener('click', e => { if (e.target === overlay) overlay.hidden = true; });
-            document.addEventListener('keydown', e => { if (e.key === 'Escape') overlay.hidden = true; });
-        }
-
-        function showReportMenu() {
-            const box = document.getElementById('pmModalBody');
-            const n = pmReportItems().length;
-            const src = pmSelected.size ? 'выбранные карточки' : 'текущая выдача (отметьте галочки на карточках, чтобы выбрать конкретные)';
-            box.innerHTML = '<p class="pm-report-hint">В отчёт попадёт: <b>' + n + '</b> ' + pmPlural(n) + ' — ' + src + '.</p>' +
-                PM_REPORTS.map(r => '<button class="pm-report-btn" data-report="' + r.id + '">' + r.name +
-                    '<span class="pm-rb-desc">' + r.desc + '</span></button>').join('');
-            box.querySelectorAll('[data-report]').forEach(btn => {
-                btn.addEventListener('click', () => showReport(btn.dataset.report));
-            });
-        }
-
-        function rowsToHtml(rows) {
-            if (!rows.length) return '<p class="pm-report-hint">Нет данных для отчёта.</p>';
-            const head = rows[0].map(v => '<th>' + escapeHtml(v) + '</th>').join('');
-            const trHtml = rows.slice(1).map(r => '<tr>' + r.map(v => '<td>' + escapeHtml(v) + '</td>').join('') + '</tr>').join('');
-            return '<table class="pm-report-table"><thead><tr>' + head + '</tr></thead><tbody>' + trHtml + '</tbody></table>';
-        }
-
-        let pmCurrentCsv = null;
-
-        function showReport(id) {
-            const items = pmReportItems();
-            let rows = [], title = '', hint = '';
-            if (id === 'contacts') { title = 'Отчёт: Контакты'; rows = buildContactsReport(items); hint = 'Готово для импорта в CRM: разделитель «;», кодировка UTF-8 с BOM.'; }
-            if (id === 'clicks') { title = 'Отчёт: Переходы по ссылкам'; rows = buildClickStatsReport(items); hint = '«Переходов» — клики, сделанные на этом устройстве (демо-счётчик). Полную статистику всех посетителей смотрите в Яндекс.Метрике по utm_source=ad-catalog-ru и utm_campaign из этого отчёта.'; }
-            if (id === 'stats') { title = 'Отчёт: Статистика выбранных'; rows = buildStatsReport(items); hint = 'Площадки и агентства посчитаны раздельно.'; }
-            if (id === 'cpm') { title = 'Отчёт: Сравнение цены и охвата'; rows = buildCpmReport(items); hint = 'Руб. за 1000 охвата = цена от ÷ (охват до ÷ 1000). Чем меньше — тем выгоднее. Карточки без цены или охвата в сравнение не попадают.'; }
-            pmCurrentCsv = rows;
-            document.getElementById('pmModalBody').innerHTML =
-                '<h3 style="margin:0 0 6px">' + title + '</h3>' +
-                '<p class="pm-report-hint">' + hint + '</p>' +
-                '<button class="pm-csv-btn" id="pmCsvBtn" type="button">⬇ Скачать CSV</button>' +
-                rowsToHtml(rows) +
-                '<button class="btn-reset" id="pmBackBtn" type="button">← К списку отчётов</button>';
-            document.getElementById('pmCsvBtn').addEventListener('click', () => {
-                downloadCsv(pmCurrentCsv, 'ad-catalog-report-' + id + '.csv');
-                if (typeof ym === 'function') ym(114270099, 'reachGoal', 'premium_export_csv');
-            });
-            document.getElementById('pmBackBtn').addEventListener('click', showReportMenu);
-            if (typeof ym === 'function') ym(114270099, 'reachGoal', 'premium_report_build');
-        }
-
-        function buildContactsReport(items) {
-            const rows = [['Название', 'Тип', 'Город', 'Регион', 'Специализация', 'Охват от', 'Охват до', 'Цена от, руб.', 'Сайт (UTM)', 'Телефон', 'Email', 'Соцсети', 'Статус']];
-            items.forEach(i => rows.push([
-                i.name || '', entityKind(i), i.city || '', i.region || '', i.specialization || '',
-                i.audience_min || '', i.audience_max || '', i.price_from || '',
-                buildUtmUrl(i.url, i.name), i.phone || '', i.email || '', i.social_links || '', i.status || ''
-            ]));
-            return rows;
-        }
-
-        function buildClickStatsReport(items) {
-            const rows = [['Название', 'Тип', 'Канал', 'Переходов (это устройство)', 'UTM-ссылка', 'utm_campaign']];
-            let stats = {};
-            try { stats = JSON.parse(localStorage.getItem('pmClickStats') || '{}'); } catch (e) {}
-            items.forEach(i => {
-                const channels = [['Сайт', i.url]];
-                String(i.social_links || '').split(/[\s,;]+/).filter(Boolean).forEach(link => {
-                    channels.push([socialLabel(socialType(link)), link]);
-                });
-                channels.forEach(pair => {
-                    const u = buildUtmUrl(pair[1], i.name);
-                    let camp = '';
-                    try { camp = new URL(u).searchParams.get('utm_campaign') || ''; } catch (e) {}
-                    rows.push([i.name || '', entityKind(i), pair[0], String(stats[i.name] || 0), u, camp]);
-                });
-            });
-            return rows;
-        }
-
-        function kindSummary(list) {
-            const prices = list.map(i => Number(i.price_from)).filter(n => n > 0);
-            const reaches = list.map(i => Number(i.audience_max)).filter(n => n > 0);
-            return {
-                count: list.length,
-                minPrice: prices.length ? Math.min(...prices) : null,
-                maxPrice: prices.length ? Math.max(...prices) : null,
-                avgPrice: prices.length ? Math.round(prices.reduce((a, b) => a + b, 0) / prices.length) : null,
-                reachSum: reaches.length ? reaches.reduce((a, b) => a + b, 0) : null
-            };
-        }
-
-        function buildStatsReport(items) {
-            const pl = kindSummary(items.filter(i => entityKind(i) === 'Площадка'));
-            const ag = kindSummary(items.filter(i => entityKind(i) === 'Агентство'));
-            const all = kindSummary(items);
-            const fmt = v => (v === null || v === undefined ? '—' : Number(v).toLocaleString('ru-RU'));
-            const rows = [
-                ['Показатель', 'Площадки', 'Агентства', 'Всего'],
-                ['Количество', pl.count, ag.count, all.count],
-                ['Мин. цена от, руб.', fmt(pl.minPrice), fmt(ag.minPrice), fmt(all.minPrice)],
-                ['Макс. цена от, руб.', fmt(pl.maxPrice), fmt(ag.maxPrice), fmt(all.maxPrice)],
-                ['Средняя цена от, руб.', fmt(pl.avgPrice), fmt(ag.avgPrice), fmt(all.avgPrice)],
-                ['Суммарный охват до', fmt(pl.reachSum), fmt(ag.reachSum), fmt(all.reachSum)]
-            ];
-            const regions = {};
-            items.forEach(i => {
-                const r = i.region || 'Не указан';
-                if (!regions[r]) regions[r] = { p: 0, a: 0 };
-                if (entityKind(i) === 'Площадка') regions[r].p++; else regions[r].a++;
-            });
-            Object.keys(regions).sort().forEach(r => {
-                rows.push(['Регион: ' + r, regions[r].p, regions[r].a, regions[r].p + regions[r].a]);
-            });
-            return rows;
-        }
-
-        function buildCpmReport(items) {
-            const rows = [['Название', 'Тип', 'Цена от, руб.', 'Охват до', 'Руб. за 1000 охвата']];
-            items.map(i => ({
-                i: i,
-                cpm: (Number(i.price_from) > 0 && Number(i.audience_max) > 0)
-                    ? Number(i.price_from) / (Number(i.audience_max) / 1000) : null
-            }))
-                .filter(x => x.cpm !== null)
-                .sort((a, b) => a.cpm - b.cpm)
-                .forEach(x => rows.push([
-                    x.i.name || '', entityKind(x.i),
-                    Number(x.i.price_from).toLocaleString('ru-RU'),
-                    Number(x.i.audience_max).toLocaleString('ru-RU'),
-                    x.cpm.toFixed(1)
-                ]));
-            return rows;
         }
     </script>
 </body>
