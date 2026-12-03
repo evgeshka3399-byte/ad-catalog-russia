@@ -317,6 +317,52 @@
             transition: width 0.4s ease;
         }
         .load-note { font-size: 0.85rem; color: var(--text-dim); }
+/* ===== РАСШИРЕННЫЕ ФИЛЬТРЫ (PREMIUM) ===== */
+.adv-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 6px 0 10px; }
+.adv-panel { display: none; gap: 18px; flex-wrap: wrap; padding: 12px 0; }
+.adv-panel.show { display: flex; }
+.adv-group { flex: 1 1 240px; min-width: 220px; background: #1f1f1f; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.adv-title { font-size: 0.8rem; color: var(--text-dim); margin: 0 0 6px; font-weight: 600; }
+.adv-group input, .adv-group select {
+  width: 100%; padding: 8px 10px; margin: 0 0 8px; border-radius: 10px;
+  border: 1px solid var(--border); background: #2a2a2a; color: var(--text); font-size: 0.9rem;
+}
+.adv-group input:disabled, .adv-group select:disabled { opacity: 0.45; }
+.price-pair { display: flex; gap: 8px; margin-bottom: 8px; }
+.price-pair input { margin: 0; }
+.adv-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.adv-presets button {
+  padding: 5px 10px; border-radius: 14px; border: 1px solid var(--border);
+  background: transparent; color: var(--text-dim); cursor: pointer; font-size: 0.78rem;
+}
+.adv-presets button:hover:not(:disabled) { border-color: var(--blue); color: var(--text); }
+.adv-presets button:disabled { opacity: 0.4; cursor: not-allowed; }
+.age-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; font-size: 0.85rem; }
+.age-row label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.age-row input { width: auto; margin: 0; }
+.adv-locknote { font-size: 0.85rem; color: var(--text-dim); margin-bottom: 8px; }
+.adv-locknote a { color: var(--gold); }
+#advGateForm { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+#advEmail { flex: 0 1 260px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: #1f1f1f; color: var(--text); }
+#advGateMsg { font-size: 0.85rem; color: var(--gold); }
+.chips-row { display: none; gap: 8px; flex-wrap: wrap; padding: 8px 0; }
+.chips-row.show { display: flex; }
+.chip-label { font-size: 0.8rem; color: var(--text-dim); align-self: center; }
+.filter-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #1f1f1f; border: 1px solid var(--border); border-radius: 14px;
+  padding: 4px 10px; font-size: 0.78rem; color: var(--text); cursor: pointer;
+}
+.filter-chip:hover { border-color: var(--blue); }
+.chip-reset-all { color: var(--gold); border-color: var(--gold); }
+.empty-result { margin: 30px auto; text-align: center; color: var(--text-dim); }
+.empty-title { font-size: 1.1rem; color: var(--text); margin-bottom: 8px; }
+.empty-hints { font-size: 0.9rem; margin-bottom: 12px; }
+.ca-note { font-size: 0.78rem; color: var(--text-dim); font-style: italic; margin-top: 6px; }
+.budget-hint { font-size: 0.78rem; color: #7dd97d; margin-top: 6px; }
+.ca-interests { font-size: 0.8rem; color: var(--text-dim); }
+.chk-verified { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; cursor: pointer; }
+.chk-verified input { width: auto; }
 
     </style>
 </head>
@@ -502,16 +548,71 @@
                 <button id="resetFilters" class="btn-reset">Сброс</button>
             </div>
 
-            <div class="premium-filters" id="premiumFilters">
-                <select id="budgetMin"><option value="">Бюджет: от</option></select>
-                <select id="budgetMax"><option value="">Бюджет: до</option></select>
-                <select id="audienceMin"><option value="">Охват: от</option></select>
-                <button class="btn-reset" id="exportCsv" type="button">Экспорт в Excel/CSV</button>
-            </div>
-            <div class="premium-lock" id="premiumLock">
-                Расширенные фильтры (бюджет, охват, экспорт) доступны в Premium.
-                <a href="premium.html">Оформить премиум</a>
-            </div>
+           <div class="adv-row">
+  <button id="advToggle" class="btn-reset" type="button">🔒 Расширенные фильтры</button>
+  <label class="chk-verified"><input type="checkbox" id="onlyVerified"> Только проверенные</label>
+  <select id="sortBy" disabled>
+    <option value="">Сортировка: по умолчанию</option>
+    <option value="price_asc">Цена: дешевле</option>
+    <option value="price_desc">Цена: дороже</option>
+  </select>
+</div>
+<div class="adv-panel" id="advPanel">
+  <div class="adv-group">
+    <div class="adv-title">Цена размещения от, руб.</div>
+    <div class="price-pair">
+      <input id="priceFrom" type="number" min="0" placeholder="от">
+      <input id="priceTo" type="number" min="0" placeholder="до">
+    </div>
+    <div class="adv-presets">
+      <button type="button" data-preset="0,1000">до 1 000</button>
+      <button type="button" data-preset="1000,5000">1 000–5 000</button>
+      <button type="button" data-preset="5000,20000">5 000–20 000</button>
+      <button type="button" data-preset="20000,">20 000+</button>
+    </div>
+    <div class="adv-title">Бюджет кампании, руб. (подсказка на карточках)</div>
+    <input id="pmBudget" type="number" min="0" placeholder="например, 30000">
+  </div>
+  <div class="adv-group">
+    <div class="adv-title">Охват аудитории, от—до</div>
+    <div class="price-pair">
+      <input id="audFrom" type="number" min="0" placeholder="от">
+      <input id="audTo" type="number" min="0" placeholder="до">
+    </div>
+    <div class="adv-presets">
+      <button type="button" data-aud="0,50000">Локальные (до 50 тыс.)</button>
+      <button type="button" data-aud="50000,200000">Региональные (50–200 тыс.)</button>
+      <button type="button" data-aud="200000,">Федеральные (200 тыс.+)</button>
+    </div>
+  </div>
+  <div class="adv-group">
+    <div class="adv-title">Возраст ЦА</div>
+    <div class="age-row">
+      <label><input type="checkbox" name="ageChk" value="18-24">18–24</label>
+      <label><input type="checkbox" name="ageChk" value="25-34">25–34</label>
+      <label><input type="checkbox" name="ageChk" value="35-44">35–44</label>
+      <label><input type="checkbox" name="ageChk" value="45+">45+</label>
+    </div>
+    <div class="adv-title">Интересы ЦА</div>
+    <select id="interestsSel" multiple size="4"></select>
+    <div class="adv-title">Локальность</div>
+    <select id="localitySel">
+      <option value="">Любая</option>
+      <option value="local">Местная (≥70% из региона)</option>
+      <option value="wide">Широкая (&lt;70%)</option>
+    </select>
+  </div>
+  <div id="advGate">
+    <div class="adv-locknote">🔒 Эти фильтры доступны в Premium. <a href="premium.html">Оформить премиум</a></div>
+    <div id="advGateForm">
+      <input id="advEmail" type="email" placeholder="Введите email, указанный при оплате">
+      <button id="advCheckBtn" class="btn-reset" type="button">Проверить</button>
+      <span id="advGateMsg"></span>
+    </div>
+  </div>
+</div>
+<div id="chipsRow" class="chips-row"></div>
+
         </div>
     </div>
 
@@ -540,6 +641,140 @@
         const API_URL = 'https://script.google.com/macros/s/AKfycbzVrZlaeYBvEnktjSmYkIAwlpFuTPO_mtQoLN0M2USVIkcGLtBU-vCd5GneRWI55McD/exec';
         const FALLBACK_URL = 'data/catalog.json';
         const AD_EVERY = 5;
+     // ================= PREMIUM: СОСТОЯНИЕ И ГЕЙТ =================
+const PM_EMAIL_KEY = 'pmUserEmail';
+let pmVerifiedEmail = localStorage.getItem(PM_EMAIL_KEY) || null;
+let advOpened = false;   // цель premium_filters_open — один раз за сессию
+let advUsed = false;     // цель premium_filters_used — один раз за сессию
+let lastFiltered = [];   // текущая выдача (для экспорта)
+
+function num(v) {
+  if (v === null || v === undefined) return 0;
+  const n = parseFloat(String(v).replace(/\u00A0/g, '').replace(/\s+/g, '').replace(',', '.'));
+  return isNaN(n) ? 0 : n;
+}
+function isPremium() { return PREMIUM_ENABLED || !!pmVerifiedEmail; }
+function ymGoal(name) {
+  if (window.ym) { try { window.ym(114270099, 'reachGoal', name); } catch (e) {} }
+}
+function pluralPlacement(n) {
+  const d10 = n % 10, d100 = n % 100;
+  if (d10 === 1 && d100 !== 11) return 'размещение';
+  if (d10 >= 2 && d10 <= 4 && (d100 < 12 || d100 > 14)) return 'размещения';
+  return 'размещений';
+}
+function refreshPremiumUI() {
+  const premium = isPremium();
+  ['priceFrom', 'priceTo', 'pmBudget', 'audFrom', 'audTo', 'interestsSel', 'localitySel', 'sortBy'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = !premium;
+  });
+  document.querySelectorAll('input[name="ageChk"]').forEach(c => c.disabled = !premium);
+  document.querySelectorAll('.adv-presets button').forEach(b => b.disabled = !premium);
+  const gate = document.getElementById('advGate');
+  if (gate) gate.style.display = premium ? 'none' : '';
+  const tgl = document.getElementById('advToggle');
+  if (tgl) tgl.textContent = (premium ? '🔓' : '🔒') + ' Расширенные фильтры';
+}
+function checkPremiumEmail(silent) {
+  const input = document.getElementById('advEmail');
+  const msg = document.getElementById('advGateMsg');
+  const email = input ? input.value.trim().toLowerCase() : '';
+  if (!silent) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = 'Введите корректный email.'; return; }
+    msg.textContent = 'Проверяем…';
+  }
+  fetch(API_URL + '?action=status&email=' + encodeURIComponent(email))
+    .then(r => r.json())
+    .then(d => {
+      if (d.ok && d.active) {
+        pmVerifiedEmail = email;
+        localStorage.setItem(PM_EMAIL_KEY, email);
+        if (!silent) msg.textContent = '✅ Premium активен до ' + (d.until || '') + ' — фильтры разблокированы.';
+      } else {
+        pmVerifiedEmail = null;
+        localStorage.removeItem(PM_EMAIL_KEY);
+        if (!silent) msg.textContent = 'Premium не найден или истёк — оформить: premium.html.';
+      }
+      refreshPremiumUI();
+      if (document.getElementById('advPanel').classList.contains('show')) applyFilters();
+    })
+    .catch(() => { if (!silent) msg.textContent = 'Ошибка сети — попробуйте позже.'; });
+}
+function onAdvChange() {
+  if (!isPremium()) return;
+  if (!advUsed) { advUsed = true; ymGoal('premium_filters_used'); }
+  applyFilters();
+}
+function readFilters() {
+  const premium = isPremium();
+  return {
+    premium,
+    region: document.getElementById('regionFilter').value,
+    city: document.getElementById('cityFilter').value,
+    type: document.getElementById('typeFilter').value,
+    search: document.getElementById('globalSearch').value.toLowerCase().trim(),
+    onlyVerified: document.getElementById('onlyVerified').checked,
+    sortMode: document.getElementById('sortBy').value,
+    priceFrom: premium ? num(document.getElementById('priceFrom').value) : 0,
+    priceTo: premium ? num(document.getElementById('priceTo').value) : 0,
+    audFrom: premium ? num(document.getElementById('audFrom').value) : 0,
+    audTo: premium ? num(document.getElementById('audTo').value) : 0,
+    ages: premium ? [...document.querySelectorAll('input[name="ageChk"]:checked')].map(c => c.value) : [],
+    interests: premium ? [...document.getElementById('interestsSel').selectedOptions].map(o => o.value.toLowerCase()) : [],
+    locality: premium ? document.getElementById('localitySel').value : ''
+  };
+}
+// skip: '' | 'price' | 'audience' — для подсказок в пустой выдаче
+function passes(item, f, skip) {
+  if (f.region && item.region !== f.region) return false;
+  if (f.city && item.city !== f.city) return false;
+  if (f.type && item.category !== f.type) return false;
+  if (f.onlyVerified && item.status !== 'Проверено') return false;
+  if (f.premium) {
+    const price = num(item.price_from);
+    if (price > 0 && skip !== 'price') {           // пустая/нулевая цена проходит диапазон всегда
+      if (f.priceFrom && price < f.priceFrom) return false;
+      if (f.priceTo && price > f.priceTo) return false;
+    }
+    if (skip !== 'audience') {                     // пересечение диапазонов охвата
+      const aLo = num(item.audience_min) || num(item.audience_max);
+      const aHi = num(item.audience_max) || num(item.audience_min);
+      if ((f.audFrom || f.audTo) && aHi) {
+        if (f.audFrom && aHi < f.audFrom) return false;
+        if (f.audTo && aLo > f.audTo) return false;
+      }
+    }
+    if (f.ages.length) {                           // пустое ЦА проходит всегда
+      const fa = String(item.age_audience || '').trim();
+      if (fa && !f.ages.some(a => fa.split(',').map(s => s.trim()).includes(a))) return false;
+    }
+    if (f.interests.length) {
+      const fi = String(item.interests || '').trim().toLowerCase();
+      if (fi) {
+        const parts = fi.split(',').map(s => s.trim());
+        if (!f.interests.some(t => parts.some(p => p.includes(t)))) return false;
+      }
+    }
+    if (f.locality) {
+      const fs = String(item.region_share || '').trim();
+      if (fs) {
+        const m = fs.match(/(\d+(?:[.,]\d+)?)\s*%/);
+        if (m) {
+          const share = parseFloat(m[1].replace(',', '.'));
+          if (f.locality === 'local' && share < 70) return false;
+          if (f.locality === 'wide' && share >= 70) return false;
+        }
+      }
+    }
+  }
+  if (f.search) {
+    const haystack = [item.name, item.city, item.region, item.specialization, item.type, item.category, item.interests]
+      .filter(Boolean).join(' ').toLowerCase();
+    if (!expandQuery(f.search).some(term => haystack.includes(term))) return false;
+  }
+  return true;
+}
 
         // ================= СИНОНИМЫ ПОИСКА =================
         const SYNONYMS = [
@@ -685,33 +920,35 @@
             return { vk: svgVK(), tg: svgTG(), max: svgMax(), web: svgWeb() }[t] || svgWeb();
         }
 
-        // ================= ФИЛЬТРЫ =================
-        function populateFilters() {
-            const regionSelect = document.getElementById('regionFilter');
-            regionSelect.innerHTML = '<option value="">Регион: Все регионы</option>';
-            [...new Set(allData.map(i => i.region).filter(Boolean))].sort().forEach(r => {
-                const o = document.createElement('option');
-                o.value = r; o.textContent = r;
-                regionSelect.appendChild(o);
-            });
+        // =================  убираем блок с PREMIUM_ENABLED и бюджетными селектами, добавляем сбор интересов =================
+    function populateFilters() {
+  const regionSelect = document.getElementById('regionFilter');
+  regionSelect.innerHTML = '<option value="">Регион: Все регионы</option>';
+  [...new Set(allData.map(i => i.region).filter(Boolean))].sort().forEach(r => {
+    const o = document.createElement('option');
+    o.value = r; o.textContent = r;
+    regionSelect.appendChild(o);
+  });
+  const typeSelect = document.getElementById('typeFilter');
+  typeSelect.innerHTML = '<option value="">Типы площадок: Все типы</option>';
+  [...new Set(allData.map(i => i.category).filter(Boolean))].sort().forEach(t => {
+    const o = document.createElement('option');
+    o.value = t; o.textContent = t;
+    typeSelect.appendChild(o);
+  });
+  const interestsSel = document.getElementById('interestsSel');
+  const set = new Set();
+  allData.forEach(i => String(i.interests || '').split(',').forEach(s => {
+    const v = s.trim();
+    if (v) set.add(v);
+  }));
+  [...set].sort((a, b) => a.localeCompare(b, 'ru')).forEach(v => {
+    const o = document.createElement('option');
+    o.value = v; o.textContent = v;
+    interestsSel.appendChild(o);
+  });
+}
 
-            const typeSelect = document.getElementById('typeFilter');
-            typeSelect.innerHTML = '<option value="">Типы площадок: Все типы</option>';
-            [...new Set(allData.map(i => i.category).filter(Boolean))].sort().forEach(t => {
-                const o = document.createElement('option');
-                o.value = t; o.textContent = t;
-                typeSelect.appendChild(o);
-            });
-
-            if (PREMIUM_ENABLED) {
-                const budgets = [...new Set(allData.map(i => Number(i.price_from)).filter(n => n > 0))].sort((a, b) => a - b);
-                const bm = document.getElementById('budgetMin'), bx = document.getElementById('budgetMax');
-                budgets.forEach(v => {
-                    bm.insertAdjacentHTML('beforeend', '<option value="' + v + '">от ' + v.toLocaleString('ru-RU') + ' руб.</option>');
-                    bx.insertAdjacentHTML('beforeend', '<option value="' + v + '">до ' + v.toLocaleString('ru-RU') + ' руб.</option>');
-                });
-            }
-        }
 
         function updateCities() {
             const region = document.getElementById('regionFilter').value;
@@ -731,12 +968,47 @@
         }
 
         function setupEventListeners() {
-            document.getElementById('regionFilter').addEventListener('change', updateCities);
-            document.getElementById('cityFilter').addEventListener('change', applyFilters);
-            document.getElementById('typeFilter').addEventListener('change', applyFilters);
-            document.getElementById('globalSearch').addEventListener('input', applyFilters);
-            document.getElementById('resetFilters').addEventListener('click', resetFilters);
-        }
+  document.getElementById('regionFilter').addEventListener('change', updateCities);
+  document.getElementById('cityFilter').addEventListener('change', applyFilters);
+  document.getElementById('typeFilter').addEventListener('change', applyFilters);
+  document.getElementById('globalSearch').addEventListener('input', applyFilters);
+  document.getElementById('resetFilters').addEventListener('click', resetFilters);
+  document.getElementById('onlyVerified').addEventListener('change', applyFilters);
+  document.getElementById('sortBy').addEventListener('change', onAdvChange);
+  document.getElementById('advToggle').addEventListener('click', () => {
+    const panel = document.getElementById('advPanel');
+    const open = !panel.classList.contains('show');
+    panel.classList.toggle('show', open);
+    document.getElementById('advToggle').textContent = (open ? '🔓' : '🔒') + ' Расширенные фильтры';
+    if (open && !advOpened) { advOpened = true; ymGoal('premium_filters_open'); }
+  });
+  ['priceFrom', 'priceTo', 'audFrom', 'audTo', 'pmBudget'].forEach(id => {
+    document.getElementById(id).addEventListener('input', onAdvChange);
+  });
+  document.querySelectorAll('.adv-presets button').forEach(b => b.addEventListener('click', () => {
+    const key = b.dataset.preset !== undefined ? 'preset' : 'aud';
+    const [f, t] = (b.dataset.preset !== undefined ? b.dataset.preset : b.dataset.aud).split(',');
+    if (key === 'preset') { document.getElementById('priceFrom').value = f; document.getElementById('priceTo').value = t; }
+    else { document.getElementById('audFrom').value = f; document.getElementById('audTo').value = t; }
+    onAdvChange();
+  }));
+  document.querySelectorAll('input[name="ageChk"]').forEach(c => c.addEventListener('change', onAdvChange));
+  document.getElementById('interestsSel').addEventListener('change', onAdvChange);
+  document.getElementById('localitySel').addEventListener('change', onAdvChange);
+  document.getElementById('advCheckBtn').addEventListener('click', () => checkPremiumEmail(false));
+  document.getElementById('advEmail').addEventListener('keydown', e => { if (e.key === 'Enter') checkPremiumEmail(false); });
+  document.getElementById('exportCsv').addEventListener('click', () => {
+    if (!isPremium()) {
+      const panel = document.getElementById('advPanel');
+      panel.classList.add('show');
+      document.getElementById('advToggle').textContent = '🔓 Расширенные фильтры';
+      document.getElementById('advEmail').focus();
+      return;
+    }
+    exportCsv();
+  });
+}
+
 
         function expandQuery(search) {
             const words = search.split(/[\s,;]+/).filter(w => w.length > 2);
@@ -751,46 +1023,41 @@
             return [...terms];
         }
 
-        function applyFilters() {
-            const region = document.getElementById('regionFilter').value;
-            const city = document.getElementById('cityFilter').value;
-            const type = document.getElementById('typeFilter').value;
-            const search = document.getElementById('globalSearch').value.toLowerCase().trim();
+       function applyFilters() {
+  const f = readFilters();
+  let filtered = allData.filter(item => passes(item, f, ''));
+  if (f.premium && f.sortMode === 'price_asc') {
+    filtered.sort((a, b) => (num(a.price_from) || Infinity) - (num(b.price_from) || Infinity));
+  } else if (f.premium && f.sortMode === 'price_desc') {
+    filtered.sort((a, b) => (num(b.price_from) || -Infinity) - (num(a.price_from) || -Infinity));
+  }
+  lastFiltered = filtered;
+  document.getElementById('countResult').textContent = filtered.length;
+  renderResults(filtered);
+  updateChips();
+  if (!filtered.length) renderEmptyHints(f);
+}
 
-            let filtered = allData.filter(item => {
-                if (region && item.region !== region) return false;
-                if (city && item.city !== city) return false;
-                if (type && item.category !== type) return false;
-
-                if (PREMIUM_ENABLED) {
-                    const bMin = Number(document.getElementById('budgetMin').value);
-                    const bMax = Number(document.getElementById('budgetMax').value);
-                    const aMin = Number(document.getElementById('audienceMin').value);
-                    if (bMin && Number(item.price_from) < bMin) return false;
-                    if (bMax && Number(item.price_from) > bMax) return false;
-                    if (aMin && Number(item.audience_max) < aMin) return false;
-                }
-
-                if (search) {
-                    const haystack = [item.name, item.city, item.region, item.specialization, item.type, item.category]
-                        .filter(Boolean).join(' ').toLowerCase();
-                    if (!expandQuery(search).some(term => haystack.includes(term))) return false;
-                }
-                return true;
-            });
-
-            document.getElementById('countResult').textContent = filtered.length;
-            renderResults(filtered);
-        }
-
+// ================= сбрасывает и новые поля =================
         function resetFilters() {
-            document.getElementById('regionFilter').value = '';
-            document.getElementById('cityFilter').value = '';
-            document.getElementById('cityFilter').disabled = true;
-            document.getElementById('typeFilter').value = '';
-            document.getElementById('globalSearch').value = '';
-            applyFilters();
-        }
+  document.getElementById('regionFilter').value = '';
+  document.getElementById('cityFilter').value = '';
+  document.getElementById('cityFilter').disabled = true;
+  document.getElementById('typeFilter').value = '';
+  document.getElementById('globalSearch').value = '';
+  document.getElementById('onlyVerified').checked = false;
+  document.getElementById('sortBy').value = '';
+  document.getElementById('priceFrom').value = '';
+  document.getElementById('priceTo').value = '';
+  document.getElementById('pmBudget').value = '';
+  document.getElementById('audFrom').value = '';
+  document.getElementById('audTo').value = '';
+  document.querySelectorAll('input[name="ageChk"]').forEach(c => c.checked = false);
+  [...document.getElementById('interestsSel').options].forEach(o => o.selected = false);
+  document.getElementById('localitySel').value = '';
+  applyFilters();
+}
+
 
         // ================= РЕНДЕР СЕТКИ =================
         function renderResults(data) {
@@ -838,37 +1105,37 @@
         }
 
         function buildCard(item) {
-            const name = item.name || 'Без названия';
-            const utmUrl = buildUtmUrl(item.url, name);
+  const name = item.name || 'Без названия';
+  const utmUrl = (item.utm && /^https?:/i.test(item.utm)) ? item.utm : buildUtmUrl(item.url, name);
+  const aMin = num(item.audience_min);
+  const aMax = num(item.audience_max);
+  const audience = (aMin || aMax)
+    ? '<div class="row"><span>Охват: ' + (aMin ? aMin.toLocaleString('ru-RU') : '—') + ' — ' + (aMax ? aMax.toLocaleString('ru-RU') : '—') + '</span></div>'
+    : '';
+  const price = num(item.price_from)
+    ? '<div class="row"><span class="price">от ' + num(item.price_from).toLocaleString('ru-RU') + ' руб.</span></div>'
+    : '';
+  const verified = item.status === 'Проверено' ? '<div class="badge-verified"> ✓ Проверено</div>' : '';
+  const desc = item.specialization ? '<div class="desc">' + escapeHtml(String(item.specialization)) + '</div>' : '';
+  let premiumExtra = '';
+  if (isPremium()) {
+    if (!String(item.age_audience || '').trim()) premiumExtra += '<div class="ca-note">ЦА не уточнена</div>';
+    const ints = String(item.interests || '').trim();
+    if (ints) premiumExtra += '<div class="row"><span class="ca-interests">Интересы ЦА: ' + escapeHtml(ints) + '</span></div>';
+    const budget = num(document.getElementById('pmBudget').value);
+    const p = num(item.price_from);
+    if (budget > 0 && p > 0) {
+      const n = Math.floor(budget / p);
+      if (n >= 1) premiumExtra += '<div class="budget-hint">Бюджета хватит примерно на ' + n.toLocaleString('ru-RU') + ' ' + pluralPlacement(n) + '</div>';
+    }
+  }
+  return '<div class="card" data-url="' + escapeHtml(utmUrl) + '" tabindex="0" role="link" aria-label="' + escapeHtml(name) + '">' +
+    '<h4>' + escapeHtml(name) + '</h4>' +
+    '<div class="meta">' + escapeHtml(String(item.city || '')) + ', ' + escapeHtml(String(item.region || '')) + '</div>' +
+    desc + audience + price + premiumExtra + buildContacts(item) + verified +
+    '</div>';
+}
 
-            const aMin = Number(item.audience_min);
-            const aMax = Number(item.audience_max);
-            const audience = (aMin && aMax)
-                ? '<div class="row"><span>Охват: ' + aMin.toLocaleString('ru-RU') + ' — ' + aMax.toLocaleString('ru-RU') + '</span></div>'
-                : '';
-
-            const price = item.price_from
-                ? '<div class="row"><span class="price">от ' + item.price_from + ' руб.</span></div>'
-                : '';
-
-            const verified = item.status === 'Проверено'
-                ? '<div class="badge-verified">✓ Проверено</div>'
-                : '';
-
-            const desc = item.specialization
-                ? '<div class="desc">' + escapeHtml(String(item.specialization)) + '</div>'
-                : '';
-
-            return '<div class="card" data-url="' + escapeHtml(utmUrl) + '" tabindex="0" role="link" aria-label="' + escapeHtml(name) + '">' +
-                '<h4>' + escapeHtml(name) + '</h4>' +
-                '<div class="meta">' + escapeHtml(String(item.city || '')) + ', ' + escapeHtml(String(item.region || '')) + '</div>' +
-                desc +
-                audience +
-                price +
-                buildContacts(item) +
-                verified +
-            '</div>';
-        }
 
         function buildAdTile() {
             return '<div class="ad-tile">' +
@@ -880,6 +1147,10 @@
         function escapeHtml(s) {
             return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+       function applyPremiumState() {
+           if (pmVerifiedEmail) checkPremiumEmail(true);
+              refreshPremiumUI();
         }
 
         // ================= ОКОШКИ =================
@@ -900,30 +1171,91 @@
             });
         }
 
-        // ================= ПРЕМИУМ =================
-        function applyPremiumState() {
-            if (PREMIUM_ENABLED) {
-                document.getElementById('premiumFilters').classList.add('show');
-                document.getElementById('premiumLock').style.display = 'none';
-                document.getElementById('exportCsv').addEventListener('click', exportCsv);
-            }
-        }
+        // ================= выгружает текущую отфильтрованную выдачу со всеми новыми полями =================
+       function exportCsv() {
+  const rows = [['Название', 'Регион', 'Город', 'Тип', 'Категория', 'Цена от (руб.)',
+    'Охват от', 'Охват до', 'Возраст ЦА', 'Доля региона', 'Интересы', 'Статус',
+    'Сайт', 'Телефон', 'Email', 'Соцсети']];
+  lastFiltered.forEach(i => rows.push([
+    i.name || '', i.region || '', i.city || '', i.type || '', i.category || '',
+    num(i.price_from) || '', num(i.audience_min) || '', num(i.audience_max) || '',
+    i.age_audience || '', i.region_share || '', i.interests || '', i.status || '',
+    (i.utm && /^https?:/i.test(i.utm)) ? i.utm : buildUtmUrl(i.url, i.name),
+    i.phone || '', i.email || '', i.social_links || ''
+  ]));
+  const csv = '\uFEFF' + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ad-catalog-export.csv';
+  a.click();
+}
 
-        function exportCsv() {
-            const rows = [['Название', 'Город', 'Регион', 'Тип', 'Охват от', 'Охват до', 'Цена от', 'Сайт', 'Телефон', 'Соцсети']];
-            const region = document.getElementById('regionFilter').value;
-            const city = document.getElementById('cityFilter').value;
-            const type = document.getElementById('typeFilter').value;
-            allData.filter(i => (!region || i.region === region) && (!city || i.city === city) && (!type || i.category === type))
-                .forEach(i => rows.push([i.name || '', i.city || '', i.region || '', i.category || '',
-                    i.audience_min || '', i.audience_max || '', i.price_from || '', i.url || '', i.phone || '', i.social_links || '']));
-            const csv = '\uFEFF' + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = 'ad-catalog-export.csv';
-            a.click();
-        }
+
+   // ================= ЧИПЫ И ПУСТАЯ ВЫДАЧА =================
+function updateChips() {
+  const row = document.getElementById('chipsRow');
+  if (!row) return;
+  const g = id => document.getElementById(id);
+  const chips = [];
+  const push = (label, clear) => chips.push({ label, clear });
+  if (g('regionFilter').value) push('Регион: ' + g('regionFilter').value, () => { g('regionFilter').value = ''; updateCities(); });
+  if (g('cityFilter').value) push('Город: ' + g('cityFilter').value, () => { g('cityFilter').value = ''; applyFilters(); });
+  if (g('typeFilter').value) push('Тип: ' + g('typeFilter').value, () => { g('typeFilter').value = ''; applyFilters(); });
+  if (g('globalSearch').value.trim()) push('Поиск: «' + g('globalSearch').value.trim() + '»', () => { g('globalSearch').value = ''; applyFilters(); });
+  if (g('onlyVerified').checked) push('Только проверенные', () => { g('onlyVerified').checked = false; applyFilters(); });
+  if (isPremium()) {
+    const pf = num(g('priceFrom').value), pt = num(g('priceTo').value);
+    if (pf || pt) push('Цена: ' + (pf ? 'от ' + pf.toLocaleString('ru-RU') : '') + (pt ? ' до ' + pt.toLocaleString('ru-RU') : '') + ' руб.', () => { g('priceFrom').value = ''; g('priceTo').value = ''; applyFilters(); });
+    if (num(g('pmBudget').value)) push('Бюджет: ' + num(g('pmBudget').value).toLocaleString('ru-RU') + ' руб.', () => { g('pmBudget').value = ''; applyFilters(); });
+    const af = num(g('audFrom').value), at = num(g('audTo').value);
+    if (af || at) push('Охват: ' + (af ? 'от ' + af.toLocaleString('ru-RU') : '') + (at ? ' до ' + at.toLocaleString('ru-RU') : ''), () => { g('audFrom').value = ''; g('audTo').value = ''; applyFilters(); });
+    const ages = [...document.querySelectorAll('input[name="ageChk"]:checked')].map(c => c.value);
+    if (ages.length) push('ЦА: ' + ages.join(', '), () => { document.querySelectorAll('input[name="ageChk"]').forEach(c => c.checked = false); applyFilters(); });
+    const ints = [...g('interestsSel').selectedOptions].map(o => o.value);
+    if (ints.length) push('Интересы: ' + ints.join(', '), () => { [...g('interestsSel').options].forEach(o => o.selected = false); applyFilters(); });
+    if (g('localitySel').value) push('Локальность: ' + g('localitySel').selectedOptions[0].textContent, () => { g('localitySel').value = ''; applyFilters(); });
+  }
+  if (!chips.length) { row.classList.remove('show'); row.innerHTML = ''; return; }
+  row.classList.add('show');
+  row.innerHTML = '<span class="chip-label">Активные:</span>';
+  chips.forEach(c => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'filter-chip';
+    b.textContent = c.label + ' ✕';
+    b.title = 'Убрать фильтр';
+    b.addEventListener('click', c.clear);
+    row.appendChild(b);
+  });
+  const all = document.createElement('button');
+  all.type = 'button';
+  all.className = 'filter-chip chip-reset-all';
+  all.textContent = 'Сбросить всё';
+  all.addEventListener('click', resetFilters);
+  row.appendChild(all);
+}
+
+function renderEmptyHints(f) {
+  const grid = document.getElementById('cardsGrid');
+  const hints = [];
+  if (f.premium && (f.priceFrom || f.priceTo)) {
+    const relaxed = allData.filter(i => passes(i, f, 'price'));
+    const prices = relaxed.map(i => num(i.price_from)).filter(p => p > 0);
+    if (relaxed.length && prices.length) {
+      hints.push('по цене есть ' + relaxed.length + ' площадок до ' + Math.max(...prices).toLocaleString('ru-RU') + ' руб.');
+    }
+  }
+  if (f.premium && (f.audFrom || f.audTo)) {
+    const relaxed = allData.filter(i => passes(i, f, 'audience'));
+    if (relaxed.length) hints.push('по охвату есть ' + relaxed.length + ' площадок');
+  }
+  grid.insertAdjacentHTML('beforeend',
+    '<div class="empty-result"><div class="empty-title">По этим фильтрам ничего нет</div>' +
+    (hints.length ? '<div class="empty-hints">Попробуйте ослабить: ' + escapeHtml(hints.join('; ')) + '.</div>' : '') +
+    '<button class="btn-reset" onclick="resetFilters()">Сбросить всё</button></div>');
+}
+
     </script>
 <script>
 // ===== ВРЕМЕННАЯ КНОПКА ТЕСТА PREMIUM (удалить блок вместе с кнопкой перед релизом) =====
