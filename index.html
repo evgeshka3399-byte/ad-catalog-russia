@@ -318,6 +318,18 @@
         }
         .load-note { font-size: 0.85rem; color: var(--text-dim); }
 /* ===== РАСШИРЕННЫЕ ФИЛЬТРЫ (PREMIUM) ===== */
+        /* Прокрутка: прячем расширенные блоки, поиск/фильтры/чипы остаются */
+        .toolbar.adv-hidden .adv-row,
+        .toolbar.adv-hidden #advPanel,
+        .toolbar.adv-hidden #advGate { display: none; }
+        /* Кнопка сворачивания всего блока */
+        .tb-collapse-row { display: flex; justify-content: flex-end; padding: 0 0 6px; }
+        .toolbar-collapsed .search-row,
+        .toolbar-collapsed .filters-row,
+        .toolbar-collapsed .adv-row,
+        .toolbar-collapsed #advPanel,
+        .toolbar-collapsed #advGate,
+        .toolbar-collapsed #chipsRow { display: none !important; }
 .adv-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 6px 0 10px; }
 .adv-panel { display: none; gap: 18px; flex-wrap: wrap; padding: 12px 0; transition: opacity 0.15s ease; }
 .adv-panel.show { display: flex; }
@@ -534,20 +546,22 @@
     <!-- ===== ЛИПКИЙ ТУЛБАР ===== -->
     <div class="toolbar">
         <div class="container">
-            <div class="search-row">
+             <div class="tb-collapse-row">
+                <button id="toolbarCollapse" class="btn-reset" type="button">▲ Скрыть фильтры</button>
+             </div>
+         <div class="search-row">
                 <div class="search-box">
                     <input type="text" id="globalSearch" placeholder="Поиск: город, название, услуга...">
                 </div>
                 <div class="found-badge">Найдено: <span id="countResult">0</span></div>
-            </div>
+         </div>
             <div class="filters-row">
                 <span class="filter-label">Фильтр</span>
                 <select id="regionFilter"><option value="">Регион: Все регионы</option></select>
                 <select id="cityFilter" disabled><option value="">Город: Сначала выберите регион</option></select>
                 <select id="typeFilter"><option value="">Типы площадок: Все типы</option></select>
                 <button id="resetFilters" class="btn-reset">Сброс</button>
-            </div>
-
+         </div>
            <div class="adv-row">
   <button id="advToggle" class="btn-reset" type="button">🔒 Расширенные фильтры</button>
   <label class="chk-verified"><input type="checkbox" id="onlyVerified"> Только проверенные</label>
@@ -870,7 +884,6 @@ function passes(item, f, skip) {
                 }
             }
         }
-
         // ================= UTM =================
         function buildUtmUrl(rawUrl, name) {
             let url = String(rawUrl || '').trim();
@@ -884,7 +897,6 @@ function passes(item, f, skip) {
                 return u.toString();
             } catch (e) { return url; }
         }
-
         // ================= ИКОНКИ КОНТАКТОВ (SVG) =================
         // ВК и Телеграм поменяны местами по замечанию.
         function svgPhone() {
@@ -919,7 +931,6 @@ function passes(item, f, skip) {
         function socialIcon(t) {
             return { vk: svgVK(), tg: svgTG(), max: svgMax(), web: svgWeb() }[t] || svgWeb();
         }
-
         // =================  убираем блок с PREMIUM_ENABLED и бюджетными селектами, добавляем сбор интересов =================
     function populateFilters() {
   const regionSelect = document.getElementById('regionFilter');
@@ -948,8 +959,6 @@ function passes(item, f, skip) {
     interestsSel.appendChild(o);
   });
 }
-
-
         function updateCities() {
             const region = document.getElementById('regionFilter').value;
             const citySelect = document.getElementById('cityFilter');
@@ -966,7 +975,6 @@ function passes(item, f, skip) {
             }
             applyFilters();
         }
-
         function setupEventListeners() {
   document.getElementById('regionFilter').addEventListener('change', updateCities);
   document.getElementById('cityFilter').addEventListener('change', applyFilters);
@@ -1007,15 +1015,26 @@ function passes(item, f, skip) {
     }
     exportCsv();
   });
-              // Скрытие расширенной панели при прокрутке вниз
+     // Прокрутка: прячем расширенные фильтры — остаются поиск, фильтры и чипы
+  var toolbar = document.querySelector('.toolbar');
   window.addEventListener('scroll', function () {
-    var panel = document.getElementById('advPanel');
-    if (!panel || !panel.classList.contains('show')) return;
+    if (!toolbar || toolbar.classList.contains('toolbar-collapsed')) return;
     if (window.scrollY > 250) {
-      panel.classList.remove('show');
-      document.getElementById('advToggle').textContent = (isPremium() ? '🔓' : '🔒') + ' Расширенные фильтры';
+      toolbar.classList.add('adv-hidden');
+      document.getElementById('advPanel').classList.remove('show');
+    } else {
+      toolbar.classList.remove('adv-hidden');
     }
   }, { passive: true });
+  // Кнопка «▲ Скрыть / ▼ Показать» — сворачивает весь блок поиска и фильтров
+  var collBtn = document.getElementById('toolbarCollapse');
+  if (collBtn) {
+    collBtn.addEventListener('click', function () {
+      toolbar.classList.toggle('toolbar-collapsed');
+      collBtn.textContent = toolbar.classList.contains('toolbar-collapsed')
+        ? '▼ Показать фильтры' : '▲ Скрыть фильтры';
+    });
+  }
 }
         function expandQuery(search) {
             const words = search.split(/[\s,;]+/).filter(w => w.length > 2);
@@ -1029,7 +1048,6 @@ function passes(item, f, skip) {
             });
             return [...terms];
         }
-
        function applyFilters() {
   const f = readFilters();
   let filtered = allData.filter(item => passes(item, f, ''));
@@ -1044,7 +1062,6 @@ function passes(item, f, skip) {
   updateChips();
   if (!filtered.length) renderEmptyHints(f);
 }
-
 // ================= сбрасывает и новые поля =================
         function resetFilters() {
   document.getElementById('regionFilter').value = '';
@@ -1064,8 +1081,6 @@ function passes(item, f, skip) {
   document.getElementById('localitySel').value = '';
   applyFilters();
 }
-
-
         // ================= РЕНДЕР СЕТКИ =================
         function renderResults(data) {
             const grid = document.getElementById('cardsGrid');
@@ -1079,18 +1094,15 @@ function passes(item, f, skip) {
                 grid.insertAdjacentHTML('beforeend', buildCard(item));
                 cardIndex++;
             });
-
             grid.querySelectorAll('.card[data-url]').forEach(card => {
                 const go = () => { window.open(card.dataset.url, '_blank', 'noopener'); };
                 card.addEventListener('click', go);
                 card.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
             });
         }
-
         function buildContacts(item) {
             let html = '';
             const parts = [];
-
             if (item.phone) {
                 const cleanPhone = String(item.phone).replace(/\D/g, '');
                 parts.push('<a class="chip" href="tel:+' + cleanPhone + '">' + svgPhone() + '<span>' + escapeHtml(item.phone) + '</span></a>');
@@ -1098,19 +1110,16 @@ function passes(item, f, skip) {
             if (item.email) {
                 parts.push('<a class="chip" href="mailto:' + escapeHtml(item.email) + '">' + svgMail() + '<span>' + escapeHtml(item.email) + '</span></a>');
             }
-
             const rawLinks = String(item.social_links || '').split(/[\s,;]+/).filter(Boolean);
             rawLinks.forEach(link => {
                 const t = socialType(link);
                 parts.push('<a class="chip" href="' + escapeHtml(buildUtmUrl(link, item.name)) + '" target="_blank" rel="noopener">' + socialIcon(t) + '<span>' + socialLabel(t) + '</span></a>');
             });
-
             if (parts.length) {
                 html = '<div class="contacts-block"><span class="c-label">Контакты:</span>' + parts.join('') + '</div>';
             }
             return html;
         }
-
         function buildCard(item) {
   const name = item.name || 'Без названия';
   const utmUrl = (item.utm && /^https?:/i.test(item.utm)) ? item.utm : buildUtmUrl(item.url, name);
@@ -1142,15 +1151,12 @@ function passes(item, f, skip) {
     desc + audience + price + premiumExtra + buildContacts(item) + verified +
     '</div>';
 }
-
-
         function buildAdTile() {
             return '<div class="ad-tile">' +
                 '<div class="ad-label">Реклама</div>' +
                 '<div class="ad-placeholder">Рекламный блок (РСЯ / VK) — код вставляется после модерации.</div>' +
             '</div>';
         }
-
         function escapeHtml(s) {
             return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -1159,7 +1165,6 @@ function passes(item, f, skip) {
            if (pmVerifiedEmail) checkPremiumEmail(true);
               refreshPremiumUI();
         }
-
         // ================= ОКОШКИ =================
         function setupPopovers() {
             const items = document.querySelectorAll('.nav-item');
@@ -1177,7 +1182,6 @@ function passes(item, f, skip) {
                 }
             });
         }
-
         // ================= выгружает текущую отфильтрованную выдачу со всеми новыми полями =================
        function exportCsv() {
   const rows = [['Название', 'Регион', 'Город', 'Тип', 'Категория', 'Цена от (руб.)',
@@ -1197,8 +1201,6 @@ function passes(item, f, skip) {
   a.download = 'ad-catalog-export.csv';
   a.click();
 }
-
-
    // ================= ЧИПЫ И ПУСТАЯ ВЫДАЧА =================
 function updateChips() {
   const row = document.getElementById('chipsRow');
@@ -1242,7 +1244,6 @@ function updateChips() {
   all.addEventListener('click', resetFilters);
   row.appendChild(all);
 }
-
 function renderEmptyHints(f) {
   const grid = document.getElementById('cardsGrid');
   const hints = [];
@@ -1262,7 +1263,6 @@ function renderEmptyHints(f) {
     (hints.length ? '<div class="empty-hints">Попробуйте ослабить: ' + escapeHtml(hints.join('; ')) + '.</div>' : '') +
     '<button class="btn-reset" onclick="resetFilters()">Сбросить всё</button></div>');
 }
-
     </script>
 <script>
 // ===== ВРЕМЕННАЯ КНОПКА ТЕСТА PREMIUM (удалить блок вместе с кнопкой перед релизом) =====
