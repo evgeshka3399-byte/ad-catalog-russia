@@ -230,9 +230,12 @@
         .card {
             display: inline-block; width: 100%; margin: 0 0 16px;
             background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
-            padding: 16px; cursor: pointer; break-inside: avoid;
+            padding: 16px; cursor: default; break-inside: avoid;
             transition: background 0.15s, transform 0.12s;
         }
+        .chip { cursor: pointer; transition: border-color 0.15s, background 0.15s, color 0.15s; }
+        .chip:hover { border-color: var(--blue); background: rgba(77,159,255,0.12); color: var(--text); }
+
         .card:hover { background: var(--bg-card-hover); transform: translateY(-2px); }
         .card h4 { margin: 0 0 6px; color: var(--blue); font-size: 1.02rem; }
         .card .meta { font-size: 0.85rem; color: var(--text-dim); margin-bottom: 6px; }
@@ -907,17 +910,17 @@ function passes(item, f, skip) {
             return '<svg width="13" height="13" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="#4d9fff"/><path d="M3 7l9 6 9-6" stroke="#1c1c1c" stroke-width="2" fill="none"/></svg>';
         }
         function svgVK() {
-            return '<svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#2AABEE"/><path d="M17.5 7L5.8 11.6c-.6.2-.6.9 0 1.1l2.9 1 1.1 3.4c.2.5.8.6 1.2.2l1.6-1.6 3 2.2c.4.3 1 .1 1.1-.4l2-9.6c.1-.7-.5-1.1-1.2-.9z" fill="#fff"/></svg>';
-        }
-        function svgTG() {
-            return '<svg width="14" height="14" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#0077FF"/><text x="12" y="16.5" font-size="9.5" font-weight="bold" fill="#fff" text-anchor="middle" font-family="Arial">VK</text></svg>';
-        }
-        function svgMax() {
-            return '<svg width="14" height="14" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#FF4D2E"/><text x="12" y="17" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle" font-family="Arial">M</text></svg>';
-        }
-        function svgWeb() {
-            return '<svg width="13" height="13" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#a0a0a0" stroke-width="2"/><path d="M3.5 9h17M3.5 15h17M12 3c-3 3-3 15 0 18M12 3c3 3 3 15 0 18" stroke="#a0a0a0" stroke-width="1.4" fill="none"/></svg>';
-        }
+  return '<svg width="13" height="13" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="5" fill="#0077ff"/><text x="12" y="16" font-size="9" font-weight="bold" text-anchor="middle" fill="#fff" font-family="Arial">VK</text></svg>';
+}
+function svgTG() {
+  return '<svg width="13" height="13" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#2fa8d8"/><path d="M5.5 11.6l12.2-4.7c.6-.2 1.2.2 1 .9l-2 9.5c-.1.6-.8.9-1.3.5l-2.9-2.1-1.4 1.4c-.4.4-1 .2-1.1-.3l-.5-2.6 5.4-4.6-6.4 4z" fill="#fff"/></svg>';
+}
+function svgMax() {
+  return '<svg width="13" height="13" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="5" fill="#8a5cf6"/><text x="12" y="16.5" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff" font-family="Arial">M</text></svg>';
+}
+function svgWeb() {
+  return '<svg width="13" height="13" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#a0a0a0" stroke-width="2"/><path d="M3.5 9h17M3.5 15h17M12 3c-3 3-3 15 0 18M12 3c3 3 3 15 0 18" stroke="#a0a0a0" stroke-width="1.4" fill="none"/></svg>';
+}
 
         function socialType(u) {
             const s = String(u).toLowerCase();
@@ -1092,39 +1095,37 @@ function passes(item, f, skip) {
                 cardIndex++;
             });
 
-           grid.querySelectorAll('.card[data-url]').forEach(card => {
-const go = () => {
-logView(card.dataset.name);
-window.open(card.dataset.url, '_blank', 'noopener');
-};
-card.addEventListener('click', go);
-card.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+           grid.querySelectorAll('.chip[data-log]').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const card = chip.closest('.card');
+    if (card) logView(card.dataset.name);
+  });
 });
         }
 
-        function buildContacts(item) {
-            let html = '';
-            const parts = [];
-
-            if (item.phone) {
-                const cleanPhone = String(item.phone).replace(/\D/g, '');
-                parts.push('<a class="chip" href="tel:+' + cleanPhone + '">' + svgPhone() + '<span>' + escapeHtml(item.phone) + '</span></a>');
-            }
-            if (item.email) {
-                parts.push('<a class="chip" href="mailto:' + escapeHtml(item.email) + '">' + svgMail() + '<span>' + escapeHtml(item.email) + '</span></a>');
-            }
-
-            const rawLinks = String(item.social_links || '').split(/[\s,;]+/).filter(Boolean);
-            rawLinks.forEach(link => {
-                const t = socialType(link);
-                parts.push('<a class="chip" href="' + escapeHtml(buildUtmUrl(link, item.name)) + '" target="_blank" rel="noopener">' + socialIcon(t) + '<span>' + socialLabel(t) + '</span></a>');
-            });
-
-            if (parts.length) {
-                html = '<div class="contacts-block"><span class="c-label">Контакты:</span>' + parts.join('') + '</div>';
-            }
-            return html;
-        }
+        function buildContacts(item, utmUrl) {
+  let html = '';
+  const parts = [];
+  if (utmUrl) {
+    parts.push('<a class="chip" data-log="1" href="' + escapeHtml(utmUrl) + '" target="_blank" rel="noopener">' + svgWeb() + '<span>Сайт</span></a>');
+  }
+  if (item.phone) {
+    const cleanPhone = String(item.phone).replace(/\D/g, '');
+    parts.push('<a class="chip" href="tel:+' + cleanPhone + '">' + svgPhone() + '<span>' + escapeHtml(item.phone) + '</span></a>');
+  }
+  if (item.email) {
+    parts.push('<a class="chip" href="mailto:' + escapeHtml(item.email) + '">' + svgMail() + '<span>' + escapeHtml(item.email) + '</span></a>');
+  }
+  const rawLinks = String(item.social_links || '').split(/[\s,;]+/).filter(Boolean);
+  rawLinks.forEach(link => {
+    const t = socialType(link);
+    parts.push('<a class="chip" data-log="1" href="' + escapeHtml(buildUtmUrl(link, item.name)) + '" target="_blank" rel="noopener">' + socialIcon(t) + '<span>' + socialLabel(t) + '</span></a>');
+  });
+  if (parts.length) {
+    html = '<div class="contacts-block"><span class="c-label">Контакты:</span>' + parts.join('') + '</div>';
+  }
+  return html;
+}
 
         function buildCard(item) {
   const name = item.name || 'Без названия';
@@ -1151,10 +1152,10 @@ card.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
       if (n >= 1) premiumExtra += '<div class="budget-hint">Бюджета хватит примерно на ' + n.toLocaleString('ru-RU') + ' ' + pluralPlacement(n) + '</div>';
     }
   }
-  return '<div class="card" data-url="' + escapeHtml(utmUrl) + '" data-name="' + escapeHtml(name) + '" tabindex="0" role="link" aria-label="' + escapeHtml(name) + '">' +
+  return '<div class="card" data-name="' + escapeHtml(name) + '" data-name="' + escapeHtml(name) + '" tabindex="0" role="link" aria-label="' + escapeHtml(name) + '">' +
     '<h4>' + escapeHtml(name) + '</h4>' +
     '<div class="meta">' + escapeHtml(String(item.city || '')) + ', ' + escapeHtml(String(item.region || '')) + '</div>' +
-    desc + audience + price + premiumExtra + buildContacts(item) + verified +
+    desc + audience + price + premiumExtra + buildContacts(item, utmUrl) + verified +
     '</div>';
 }
 
