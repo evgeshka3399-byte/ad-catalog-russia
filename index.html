@@ -549,7 +549,7 @@
             </div>
 
            <div class="adv-row">
-  <button id="advToggle" class="btn-reset" type="button">🔒 Расширенные фильтры</button>
+  <button id="advToggle" class="btn-reset" type="button">▼ 🔒 Расширенные фильтры</button>
   <label class="chk-verified"><input type="checkbox" id="onlyVerified"> Только проверенные</label>
   <select id="sortBy" disabled>
     <option value="">Сортировка: по умолчанию</option>
@@ -673,8 +673,14 @@ function refreshPremiumUI() {
   document.querySelectorAll('.adv-presets button').forEach(b => b.disabled = !premium);
   const gate = document.getElementById('advGate');
   if (gate) gate.style.display = premium ? 'none' : '';
+updateAdvToggle();
+}
+        function updateAdvToggle() {
+  const panel = document.getElementById('advPanel');
   const tgl = document.getElementById('advToggle');
-  if (tgl) tgl.textContent = (premium ? '🔓' : '🔒') + ' Расширенные фильтры';
+  if (!panel || !tgl) return;
+  const open = panel.classList.contains('show');
+  tgl.textContent = (open ? '▲' : '▼') + ' ' + (isPremium() ? '🔓' : '🔒') + ' Расширенные фильтры';
 }
 function checkPremiumEmail(silent) {
   const input = document.getElementById('advEmail');
@@ -979,7 +985,7 @@ function passes(item, f, skip) {
     const panel = document.getElementById('advPanel');
     const open = !panel.classList.contains('show');
     panel.classList.toggle('show', open);
-    document.getElementById('advToggle').textContent = (open ? '🔓' : '🔒') + ' Расширенные фильтры';
+    updateAdvToggle();
     if (open && !advOpened) { advOpened = true; ymGoal('premium_filters_open'); }
   });
   ['priceFrom', 'priceTo', 'audFrom', 'audTo', 'pmBudget'].forEach(id => {
@@ -1001,7 +1007,7 @@ function passes(item, f, skip) {
     if (!isPremium()) {
       const panel = document.getElementById('advPanel');
       panel.classList.add('show');
-      document.getElementById('advToggle').textContent = '🔓 Расширенные фильтры';
+      updateAdvToggle();
       document.getElementById('advEmail').focus();
       return;
     }
