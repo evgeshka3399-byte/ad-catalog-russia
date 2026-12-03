@@ -686,7 +686,7 @@ updateAdvToggle();
  function logView(name) {
 try {
 var img = new Image();
-img.src = API_URL + '?action=log&name=' + encodeURIComponent(name || '') + '&t=' + Date.now();
+img.src = LOG_URL + '?action=log&name=' + encodeURIComponent(name || '') + '&t=' + Date.now();
 } catch (e) {}
 }     
 function checkPremiumEmail(silent) {
