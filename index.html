@@ -1013,7 +1013,9 @@ function svgWeb() {
   document.getElementById('localitySel').addEventListener('change', onAdvChange);
   document.getElementById('advCheckBtn').addEventListener('click', () => checkPremiumEmail(false));
   document.getElementById('advEmail').addEventListener('keydown', e => { if (e.key === 'Enter') checkPremiumEmail(false); });
-  document.getElementById('exportCsv').addEventListener('click', () => {
+ const exportBtn = document.getElementById('exportCsv');
+if (exportBtn) {
+  exportBtn.addEventListener('click', () => {
     if (!isPremium()) {
       const panel = document.getElementById('advPanel');
       panel.classList.add('show');
@@ -1023,6 +1025,9 @@ function svgWeb() {
     }
     exportCsv();
   });
+}
+
+
               // Скрытие расширенной панели при прокрутке вниз
   window.addEventListener('scroll', function () {
     var panel = document.getElementById('advPanel');
