@@ -682,6 +682,12 @@ updateAdvToggle();
   const open = panel.classList.contains('show');
   tgl.textContent = (open ? '▲' : '▼') + ' ' + (isPremium() ? '🔓' : '🔒') + ' Расширенные фильтры';
 }
+ function logView(name) {
+try {
+var img = new Image();
+img.src = API_URL + '?action=log&name=' + encodeURIComponent(name || '') + '&t=' + Date.now();
+} catch (e) {}
+}     
 function checkPremiumEmail(silent) {
   const input = document.getElementById('advEmail');
   const msg = document.getElementById('advGateMsg');
@@ -1019,7 +1025,7 @@ function passes(item, f, skip) {
     if (!panel || !panel.classList.contains('show')) return;
     if (window.scrollY > 250) {
       panel.classList.remove('show');
-      document.getElementById('advToggle').textContent = (isPremium() ? '🔓' : '🔒') + ' Расширенные фильтры';
+      updateAdvToggle();
     }
   }, { passive: true });
 }
@@ -1086,11 +1092,14 @@ function passes(item, f, skip) {
                 cardIndex++;
             });
 
-            grid.querySelectorAll('.card[data-url]').forEach(card => {
-                const go = () => { window.open(card.dataset.url, '_blank', 'noopener'); };
-                card.addEventListener('click', go);
-                card.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
-            });
+           grid.querySelectorAll('.card[data-url]').forEach(card => {
+const go = () => {
+logView(card.dataset.name);
+window.open(card.dataset.url, '_blank', 'noopener');
+};
+card.addEventListener('click', go);
+card.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+});
         }
 
         function buildContacts(item) {
@@ -1142,7 +1151,7 @@ function passes(item, f, skip) {
       if (n >= 1) premiumExtra += '<div class="budget-hint">Бюджета хватит примерно на ' + n.toLocaleString('ru-RU') + ' ' + pluralPlacement(n) + '</div>';
     }
   }
-  return '<div class="card" data-url="' + escapeHtml(utmUrl) + '" tabindex="0" role="link" aria-label="' + escapeHtml(name) + '">' +
+  return '<div class="card" data-url="' + escapeHtml(utmUrl) + '" data-name="' + escapeHtml(name) + '" tabindex="0" role="link" aria-label="' + escapeHtml(name) + '">' +
     '<h4>' + escapeHtml(name) + '</h4>' +
     '<div class="meta">' + escapeHtml(String(item.city || '')) + ', ' + escapeHtml(String(item.region || '')) + '</div>' +
     desc + audience + price + premiumExtra + buildContacts(item) + verified +
