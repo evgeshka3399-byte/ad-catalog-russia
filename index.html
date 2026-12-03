@@ -319,7 +319,7 @@
         .load-note { font-size: 0.85rem; color: var(--text-dim); }
 /* ===== РАСШИРЕННЫЕ ФИЛЬТРЫ (PREMIUM) ===== */
 .adv-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 6px 0 10px; }
-.adv-panel { display: none; gap: 18px; flex-wrap: wrap; padding: 12px 0; }
+.adv-panel { display: none; gap: 18px; flex-wrap: wrap; padding: 12px 0; transition: opacity 0.15s ease; }
 .adv-panel.show { display: flex; }
 .adv-group { flex: 1 1 240px; min-width: 220px; background: #1f1f1f; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
 .adv-title { font-size: 0.8rem; color: var(--text-dim); margin: 0 0 6px; font-weight: 600; }
@@ -1007,9 +1007,16 @@ function passes(item, f, skip) {
     }
     exportCsv();
   });
+              // Скрытие расширенной панели при прокрутке вниз
+  window.addEventListener('scroll', function () {
+    var panel = document.getElementById('advPanel');
+    if (!panel || !panel.classList.contains('show')) return;
+    if (window.scrollY > 250) {
+      panel.classList.remove('show');
+      document.getElementById('advToggle').textContent = (isPremium() ? '🔓' : '🔒') + ' Расширенные фильтры';
+    }
+  }, { passive: true });
 }
-
-
         function expandQuery(search) {
             const words = search.split(/[\s,;]+/).filter(w => w.length > 2);
             const terms = new Set(words);
