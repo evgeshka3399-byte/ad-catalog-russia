@@ -187,8 +187,8 @@
             border-bottom: 1px solid var(--border);
             box-shadow: 0 4px 14px rgba(0,0,0,0.4);
         }
-        .search-row { display: flex; align-items: center; gap: 14px; padding: 6px 0 4px; }
-        .search-box { flex: 1; }
+        .search-row { display: flex; align-items: center; gap: 8px; padding: 6px 0 4px; }
+        .search-box { flex: 1; min-width: 180px; }
         .search-box input {
             width: 100%;
             padding: 13px 18px;
@@ -209,11 +209,7 @@
             font-size: 1rem;
             white-space: nowrap;
         }
-        .found-breakdown {
-  margin-top: 4px;
-  font-size: 12px;
-  color: #9a9a9a;
-}
+        .found-badge .fb-detail { font-weight: normal; font-size: 0.72rem; color: var(--text-dim); margin-left: 6px; }
         .filters-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 8px 0 12px; }
         .filters-row .filter-label { font-weight: 600; color: var(--text-dim); }
         .filters-row select {
@@ -548,8 +544,7 @@
                 </div>
                 <div class="found-badge">Найдено: <span id="countResult">0</span></div>
             </div>
-            <div class="found-breakdown" id="foundBreakdown"></div>
-            <div class="filters-row">
+                <div class="filters-row">
                 <span class="filter-label">Фильтр</span>
                 <select id="regionFilter"><option value="">Регион: Все регионы</option></select>
                 <select id="cityFilter" disabled><option value="">Город: Сначала выберите регион</option></select>
@@ -1117,8 +1112,9 @@ function buildBreakdown(list) {
         function renderResults(data) {
             const grid = document.getElementById('cardsGrid');
             grid.innerHTML = '';
-            const breakdownEl = document.getElementById('foundBreakdown');
-            if (breakdownEl) breakdownEl.textContent = buildBreakdown(data);
+            const detailEl = document.getElementById('foundDetail');
+            const bd = buildBreakdown(data);
+            if (detailEl) detailEl.textContent = bd ? ', ' + bd : '';
             let cardIndex = 0;
             data.forEach(item => {
                 if (cardIndex > 0 && cardIndex % AD_EVERY === 0) {
