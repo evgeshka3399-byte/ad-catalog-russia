@@ -209,6 +209,11 @@
             font-size: 1rem;
             white-space: nowrap;
         }
+        .found-breakdown {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #9a9a9a;
+}
         .filters-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 8px 0 12px; }
         .filters-row .filter-label { font-weight: 600; color: var(--text-dim); }
         .filters-row select {
@@ -543,6 +548,7 @@
                 </div>
                 <div class="found-badge">Найдено: <span id="countResult">0</span></div>
             </div>
+            <div class="found-breakdown" id="foundBreakdown"></div>
             <div class="filters-row">
                 <span class="filter-label">Фильтр</span>
                 <select id="regionFilter"><option value="">Регион: Все регионы</option></select>
@@ -1085,12 +1091,34 @@ if (exportBtn) {
   document.getElementById('localitySel').value = '';
   applyFilters();
 }
+function pluralType(n, one, few, many) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+}
+
+function buildBreakdown(list) {
+  let p = 0, a = 0, o = 0;
+  list.forEach(it => {
+    const t = String(it.category || '').trim().toLowerCase();
+    if (t === 'площадка') p++;
+    else if (t === 'агентство') a++;
+    else o++;
+  });
+  const parts = [];
+  if (p) parts.push(p + ' ' + pluralType(p, 'площадка', 'площадки', 'площадок'));
+  if (a) parts.push(a + ' ' + pluralType(a, 'агентство', 'агентства', 'агентств'));
+  if (o) parts.push(o + ' без типа');
+  return parts.join(' · ');
+}
 
         // ================= РЕНДЕР СЕТКИ =================
         function renderResults(data) {
             const grid = document.getElementById('cardsGrid');
             grid.innerHTML = '';
-
+            const breakdownEl = document.getElementById('foundBreakdown');
+            if (breakdownEl) breakdownEl.textContent = buildBreakdown(data);
             let cardIndex = 0;
             data.forEach(item => {
                 if (cardIndex > 0 && cardIndex % AD_EVERY === 0) {
