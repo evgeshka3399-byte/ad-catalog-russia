@@ -292,6 +292,7 @@
         .pm-consent { font-size: 0.88rem; color: var(--text-dim); margin: 6px 0 16px; line-height: 1.5; }
         .pm-btn { display: inline-block; background: linear-gradient(90deg, #35b6c9, #2a8fc4); color: #fff; border: none; border-radius: 10px; padding: 15px 34px; font-weight: 700; font-size: 1.1rem; cursor: pointer; text-decoration: none; text-align: center; letter-spacing: 0.2px; }
         .pm-btn:hover { filter: brightness(1.12); }
+        .pm-btn:disabled { opacity: 0.55; cursor: wait; }
         .pm-status { margin-top: 12px; font-size: 1.02rem; line-height: 1.5; }
         .pm-btn-pay { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; background: linear-gradient(90deg, #f0c94a, #d4a017); color: #1c1c1c; font-size: 1.1rem; padding: 16px; border-radius: 12px; text-decoration: none; text-align: center; font-weight: 800; }
 /* ===== ВЫБОР ПЕРИОДА ПОДПИСКИ ===== */
@@ -393,8 +394,7 @@
     
         .pm-mailnote { margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--gold); border-radius: 10px; background: rgba(212,160,23,.08); font-size: 14px; color: var(--text); }
         .pm-test-tag { color: var(--gold); font-size: 12px; font-weight: 600; white-space: nowrap; }
-        .pm-limit { margin-top: 10px; padding: 10px 14px; border: 1px solid var(--gold); border-radius: 10px; background: rgba(212,160,23,.1); color: var(--gold); font-size: 14px; display: none; }
-        .pm-limit.show { display: block; }
+        
     </style>
 </head>
 <body>
@@ -573,7 +573,7 @@
                 <p class="pm-consent">Нажимая «Отправить», вы соглашаетесь на обработку указанных данных для связи с вами.</p>
                 <button type="submit" class="pm-btn">Отправить</button>
                 <div class="pm-status" id="pmStatus">Заявка отправлена — ответим в течение 24 часов.</div>
-                <div class="pm-limit" id="pmLimit"></div>
+               
             </form>
         </section>
         <section class="pm-block">
@@ -653,29 +653,7 @@
                 if (window.ym) ym(114270099, 'reachGoal', 'premium_pay_click', { 'period': btn.dataset.period });
             });
         });
-        var RATE_LIMIT_MS = 60 * 60 * 1000;
-        (function () {
-            var form = document.getElementById('pmForm');
-            var lim = document.getElementById('pmLimit');
-            function fmt() {
-                var last = parseInt(localStorage.getItem('pmLastRequestAt') || '0', 10);
-                var left = RATE_LIMIT_MS - (Date.now() - last);
-                if (left <= 0) { lim.classList.remove('show'); lim.textContent = ''; return; }
-                var mins = Math.ceil(left / 60000);
-                lim.textContent = '⏳ Заявку можно отправлять не чаще одного раза в час. Следующую — через ' + mins + ' мин.';
-                lim.classList.add('show');
-            }
-            form.addEventListener('submit', function (e) {
-                var last = parseInt(localStorage.getItem('pmLastRequestAt') || '0', 10);
-                if (last && Date.now() - last < RATE_LIMIT_MS) {
-                    e.preventDefault();
-                    e.stopImmediatePropagation();
-                    fmt();
-                }
-            }, true);
-            setInterval(function () { if (lim.classList.contains('show')) fmt(); }, 30000);
-        })();
-       document.getElementById('pmForm').addEventListener('submit', function (e) {
+        document.getElementById('pmForm').addEventListener('submit', function (e) {
   e.preventDefault();
   var name = document.getElementById('pmName').value.trim();
   var contact = document.getElementById('pmContact').value.trim();
