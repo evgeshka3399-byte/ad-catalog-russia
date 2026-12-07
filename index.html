@@ -542,7 +542,7 @@
                 <div class="search-box">
                     <input type="text" id="globalSearch" placeholder="Поиск: город, название, услуга...">
                 </div>
-                <div class="found-badge">Найдено: <span id="countResult">0</span></div>
+               <div class="found-badge">Найдено: <span id="countResult">0</span><span class="fb-detail" id="foundDetail"></span></div>
             </div>
                 <div class="filters-row">
                 <span class="filter-label">Фильтр</span>
@@ -1114,7 +1114,7 @@ function buildBreakdown(list) {
             grid.innerHTML = '';
             const detailEl = document.getElementById('foundDetail');
             const bd = buildBreakdown(data);
-            if (detailEl) detailEl.textContent = bd ? ', ' + bd : '';
+           if (detailEl) detailEl.textContent = bd ? ' · ' + bd : '';
             let cardIndex = 0;
             data.forEach(item => {
                 if (cardIndex > 0 && cardIndex % AD_EVERY === 0) {
