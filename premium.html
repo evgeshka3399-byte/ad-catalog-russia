@@ -675,34 +675,46 @@
             }, true);
             setInterval(function () { if (lim.classList.contains('show')) fmt(); }, 30000);
         })();
-        document.getElementById('pmForm').addEventListener('submit', function (e) {
-            e.preventDefault();
-            var name = document.getElementById('pmName').value.trim();
-            var contact = document.getElementById('pmContact').value.trim();
-            var who = document.getElementById('pmWho').value.trim();
-            if (!name || !contact) return;
-            localStorage.setItem('pmLastRequestAt', String(Date.now()));
-            if (window.ym) ym(114270099, 'reachGoal', 'premium_form_submit');
-            var status = document.getElementById('pmStatus');
-            if (APPS_SCRIPT_URL) {
-                fetch(APPS_SCRIPT_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ type: 'premium_request', name: name, contact: contact, who: who, ts: new Date().toISOString() })
-                }).then(function () {
-                    status.classList.add('show');
-                    document.getElementById('pmForm').reset();
-                }).catch(function () { mailFallback(); });
-            } else {
-                mailFallback();
-            }
-            function mailFallback() {
-                var subject = encodeURIComponent('Заявка на премиум — AD Catalog Russia');
-                var body = encodeURIComponent('Имя: ' + name + '\nКонтакт: ' + contact + '\nКто вы: ' + who);
-                window.location.href = 'mailto:ad-catalog-ru@ya.ru?subject=' + subject + '&body=' + body;
-                status.classList.add('show');
-            }
-        });
+       document.getElementById('pmForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var name = document.getElementById('pmName').value.trim();
+  var contact = document.getElementById('pmContact').value.trim();
+  var who = document.getElementById('pmWho').value.trim();
+  if (!name || !contact) return;
+  if (window.ym) ym(114270099, 'reachGoal', 'premium_form_submit');
+  var status = document.getElementById('pmStatus');
+  var btn = document.querySelector('#pmForm .pm-btn');
+  var btnText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Отправляем…';
+  status.classList.remove('show', 'pm-status-err');
+  if (APPS_SCRIPT_URL) {
+    fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ type: 'premium_request', name: name, contact: contact, who: who, ts: new Date().toISOString() })
+    }).then(function () {
+      btn.disabled = false;
+      btn.textContent = btnText;
+      status.classList.add('show');
+      document.getElementById('pmForm').reset();
+    }).catch(function () {
+      btn.disabled = false;
+      btn.textContent = btnText;
+      mailFallback();
+    });
+  } else {
+    btn.disabled = false;
+    btn.textContent = btnText;
+    mailFallback();
+  }
+  function mailFallback() {
+    var subject = encodeURIComponent('Заявка на премиум — AD Catalog Russia');
+    var body = encodeURIComponent('Имя: ' + name + '\nКонтакт: ' + contact + '\nКто вы: ' + who);
+    window.location.href = 'mailto:ad-catalog-ru@ya.ru?subject=' + subject + '&body=' + body;
+    status.classList.add('show');
+  }
+});
     </script>
 
     <script>
