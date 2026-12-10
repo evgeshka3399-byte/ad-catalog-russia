@@ -244,6 +244,7 @@
         .card .row { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.85rem; margin-bottom: 4px; }
         .card .price { color: #7dd97d; font-weight: bold; }
         .card .badge-verified { color: var(--green); font-size: 0.8rem; margin-top: 8px; }
+        .lazy-sentinel { height: 1px; }
 
         .contacts-block { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
         .contacts-block .c-label { font-size: 0.75rem; color: var(--text-dim); width: 100%; }
@@ -652,6 +653,10 @@ let pmVerifiedEmail = localStorage.getItem(PM_EMAIL_KEY) || null;
 let advOpened = false;   // цель premium_filters_open — один раз за сессию
 let advUsed = false;     // цель premium_filters_used — один раз за сессию
 let lastFiltered = [];   // текущая выдача (для экспорта)
+let currentList = [];    // что сейчас рендерим
+let renderedCount = 0;   // сколько карточек уже нарисовано
+let lazyObserver = null; // следит за «порогом» подгрузки
+const RENDER_CHUNK = 60; // карточек за порцию
 
 function num(v) {
   if (v === null || v === undefined) return 0;
@@ -991,6 +996,13 @@ function svgWeb() {
   document.getElementById('globalSearch').addEventListener('input', applyFilters);
   document.getElementById('resetFilters').addEventListener('click', resetFilters);
   document.getElementById('onlyVerified').addEventListener('change', applyFilters);
+            document.getElementById('cardsGrid').addEventListener('click', e => {
+  const chip = e.target.closest('.chip[data-log]');
+  if (!chip) return;
+  const card = chip.closest('.card');
+  if (card) logView(card.dataset.name);
+});
+
   document.getElementById('sortBy').addEventListener('change', onAdvChange);
   document.getElementById('advToggle').addEventListener('click', () => {
     const panel = document.getElementById('advPanel');
@@ -1109,28 +1121,43 @@ function buildBreakdown(list) {
 }
 
         // ================= РЕНДЕР СЕТКИ =================
-        function renderResults(data) {
-            const grid = document.getElementById('cardsGrid');
-            grid.innerHTML = '';
-            const detailEl = document.getElementById('foundDetail');
-            const bd = buildBreakdown(data);
-           if (detailEl) detailEl.textContent = bd ? ' · ' + bd : '';
-            let cardIndex = 0;
-            data.forEach(item => {
-                if (cardIndex > 0 && cardIndex % AD_EVERY === 0) {
-                    grid.insertAdjacentHTML('beforeend', buildAdTile());
-                }
-                grid.insertAdjacentHTML('beforeend', buildCard(item));
-                cardIndex++;
-            });
+    function renderResults(data) {
+  currentList = data;
+  renderedCount = 0;
+  const grid = document.getElementById('cardsGrid');
+  grid.innerHTML = '';
+  const detailEl = document.getElementById('foundDetail');
+  const bd = buildBreakdown(data);
+  if (detailEl) detailEl.textContent = bd ? ' · ' + bd : '';
+  ensureLazyObserver();
+  appendCards();
+}
 
-           grid.querySelectorAll('.chip[data-log]').forEach(chip => {
-  chip.addEventListener('click', () => {
-    const card = chip.closest('.card');
-    if (card) logView(card.dataset.name);
-  });
-});
-        }
+function appendCards() {
+  const grid = document.getElementById('cardsGrid');
+  const old = document.getElementById('lazySentinel');
+  if (old) old.remove();
+  const end = Math.min(renderedCount + RENDER_CHUNK, currentList.length);
+  let html = '';
+  while (renderedCount < end) {
+    if (renderedCount > 0 && renderedCount % AD_EVERY === 0) html += buildAdTile();
+    html += buildCard(currentList[renderedCount]);
+    renderedCount++;
+  }
+  grid.insertAdjacentHTML('beforeend', html);
+  if (renderedCount < currentList.length) {
+    grid.insertAdjacentHTML('beforeend', '<div id="lazySentinel" class="lazy-sentinel"></div>');
+    lazyObserver.observe(document.getElementById('lazySentinel'));
+  }
+}
+
+function ensureLazyObserver() {
+  if (lazyObserver) return;
+  lazyObserver = new IntersectionObserver(entries => {
+    if (renderedCount < currentList.length) appendCards();
+  }, { rootMargin: '800px' });
+}
+
 
         function buildContacts(item, utmUrl) {
   let html = '';
