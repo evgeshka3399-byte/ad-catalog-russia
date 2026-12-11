@@ -786,12 +786,9 @@ function passes(item, f, skip) {
       const fa = String(item.age_audience || '').trim();
       if (fa && !f.ages.some(a => fa.split(',').map(s => s.trim()).includes(a))) return false;
     }
-    if (f.interests.length) {
-      const fi = String(item.interests || '').trim().toLowerCase();
-      if (fi) {
-        const parts = fi.split(',').map(s => s.trim());
-        if (!f.interests.some(t => parts.some(p => p.includes(t)))) return false;
-      }
+        if (f.interests.length) {
+      const mapped = mapInterests(item.interests);
+      if (mapped.length && !f.interests.some(t => mapped.includes(t))) return false;
     }
     if (f.locality) {
       const fs = String(item.region_share || '').trim();
@@ -884,7 +881,7 @@ function passes(item, f, skip) {
             try {
                 const response = await fetch(API_URL);
                 if (!response.ok) throw new Error('API недоступен');
-                allData = await response.json();
+                allData = (await response.json()).map(normalizeCard);
                 if (!Array.isArray(allData) || !allData.length) throw new Error('Пустой ответ API');
                 populateFilters();
                 renderResults(allData);
@@ -894,7 +891,7 @@ function passes(item, f, skip) {
                 loaderText('Основной источник не отвечает — пробуем резервный…');
                 try {
                     const response = await fetch(FALLBACK_URL);
-                    allData = await response.json();
+                    allData = (await response.json()).map(normalizeCard);
                     if (!Array.isArray(allData) || !allData.length) throw new Error('Пустой ответ');
                     populateFilters();
                     renderResults(allData);
@@ -976,6 +973,37 @@ function svgWeb() {
         function socialIcon(t) {
             return { vk: svgVK(), tg: svgTG(), max: svgMax(), web: svgWeb() }[t] || svgWeb();
         }
+// ===== ОСНОВНЫЕ ИНТЕРЕСЫ ЦА: фиксированный список + маппинг =====
+const MAIN_INTERESTS = ['политика', 'общество', 'происшествия', 'экономика и бизнес',
+  'культура', 'спорт', 'городская жизнь', 'семья и дети', 'образование',
+  'авто и транспорт', 'недвижимость и стройка', 'туризм и отдых', 'здоровье',
+  'религия', 'объявления', 'афиша и развлечения', 'технологии', 'маркетинг и реклама'];
+function mapInterests(raw) {
+  const s = String(raw || '').toLowerCase();
+  if (!s.trim()) return [];
+  const hit = [];
+  const rules = [
+    ['политика', /полит|выбор|гос|власт|офиц/],
+    ['происшествия', /происш|крим|чп|суд|пожар|авари|дтп/],
+    ['экономика и бизнес', /эконом|бизнес|финанс|инвест|жкх|торговл|рынок|труд|ваканси|страх/],
+    ['культура', /культур|театр|кино|музык|литер|национальн|истор|музей|концерт/],
+    ['спорт', /спорт|футбол|хокк|турнир|фитнес|зож/],
+    ['городская жизнь', /город|обществ|новост|событи|местн|регион|жкх|благоустро|эколог/],
+    ['семья и дети', /семь|дет|родител|школ|мама|садик|загс|свадьб/],
+    ['образование', /образован|вуз|учеб|курс|экзамен/],
+    ['здоровье', /здоров|медиц|врач|аптек|поликлин/],
+    ['авто и транспорт', /авто|автомоб|транспорт|гараж|пдд|такси/],
+    ['недвижимость и стройка', /недвижим|стройк|квартир|ремонт|ипотек|дом(?!ашн)/],
+    ['туризм и отдых', /туризм|путешеств|отдых|охот|рыбал|дач|сад/],
+    ['религия', /религи|церков|мечет|православ|ислам|коран/],
+    ['объявления', /объявлен|подслушан|доск|барахолк|знакомств|кулинар|рецепт/],
+    ['афиша и развлечения', /афиш|развлеч|фестивал|праздник|квест/],
+    ['технологии', /технолог|айти|интернет|гаджет|смартфон|программ/],
+    ['маркетинг и реклама', /маркет|реклам|seo|smm|таргет|контекст|бренд/]
+  ];
+  rules.forEach(r => { if (r[1].test(s)) hit.push(r[0]); });
+  return hit;
+}
 
         // =================  убираем блок с PREMIUM_ENABLED и бюджетными селектами, добавляем сбор интересов =================
     function populateFilters() {
@@ -993,19 +1021,14 @@ function svgWeb() {
     o.value = t; o.textContent = t;
     typeSelect.appendChild(o);
   });
-  const interestsSel = document.getElementById('interestsSel');
-  const set = new Set();
-  allData.forEach(i => String(i.interests || '').split(',').forEach(s => {
-    const v = s.trim();
-    if (v) set.add(v);
-  }));
-  [...set].sort((a, b) => a.localeCompare(b, 'ru')).forEach(v => {
+   const interestsSel = document.getElementById('interestsSel');
+  interestsSel.innerHTML = '';
+  MAIN_INTERESTS.forEach(v => {
     const o = document.createElement('option');
     o.value = v; o.textContent = v;
     interestsSel.appendChild(o);
   });
 }
-
 
         function updateCities() {
             const region = document.getElementById('regionFilter').value;
@@ -1247,9 +1270,12 @@ if (item.phone || item.email) {
   let premiumExtra = '';
   if (isPremium()) {
     if (!String(item.age_audience || '').trim()) premiumExtra += '<div class="ca-note">ЦА не уточнена</div>';
-    const ints = String(item.interests || '').trim();
-    if (ints) premiumExtra += '<div class="row"><span class="ca-interests">Интересы ЦА: ' + escapeHtml(ints) + '</span></div>';
-    const budget = num(document.getElementById('pmBudget').value);
+        const ints = String(item.interests || '').trim();
+    if (ints) {
+      const mapped = mapInterests(ints);
+      if (mapped.length) premiumExtra += '<div class="row"><span class="ca-interests">Интересы ЦА: ' + escapeHtml(mapped.join(', ')) + '</span></div>';
+    }
+  const budget = num(document.getElementById('pmBudget').value);
     const p = num(item.price_from);
     if (budget > 0 && p > 0) {
       const n = Math.floor(budget / p);
