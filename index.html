@@ -921,6 +921,26 @@ function passes(item, f, skip) {
                 return u.toString();
             } catch (e) { return url; }
         }
+// Единая нормализация карточек из обеих схем таблиц (audience_size ↔ min/max)
+function normalizeCard(item) {
+    // Охват: если таблица даёт один общий столбец audience_size — раскладываем в пару
+    const one = num(item.audience_size);
+    if (one > 0) {
+        if (!num(item.audience_min)) item.audience_min = one;
+        if (!num(item.audience_max)) item.audience_max = one;
+    }
+    // Чистим мусор: 'по запросу', 'nan', пробелы
+    ['price_from', 'audience_size', 'audience_min', 'audience_max', 'rating']
+        .forEach(k => {
+            const raw = String(item[k] ?? '').trim().toLowerCase();
+            if (['', 'nan', 'по запросу', 'по запросу '].includes(raw)) item[k] = '';
+            else if (raw.includes('запрос')) item[k] = '';
+        });
+    // Апострофы в контактах режем при загрузке (страховка к чипам из п.1)
+    if (item.phone) item.phone = String(item.phone).replace(/['`]/g, '').trim();
+    if (item.email) item.email = String(item.email).replace(/['`]/g, '').trim();
+    return item;
+}
 
         // ================= ИКОНКИ КОНТАКТОВ (SVG) =================
         // ВК и Телеграм поменяны местами по замечанию.
@@ -1180,13 +1200,24 @@ function ensureLazyObserver() {
   if (utmUrl) {
     parts.push('<a class="chip" data-log="1" href="' + escapeHtml(utmUrl) + '" target="_blank" rel="noopener">' + svgWeb() + '<span>Сайт</span></a>');
   }
-  if (item.phone) {
-    const cleanPhone = String(item.phone).replace(/\D/g, '');
-    parts.push('<a class="chip" href="tel:+' + cleanPhone + '">' + svgPhone() + '<span>' + escapeHtml(item.phone) + '</span></a>');
-  }
-  if (item.email) {
-    parts.push('<a class="chip" href="mailto:' + escapeHtml(item.email) + '">' + svgMail() + '<span>' + escapeHtml(item.email) + '</span></a>');
-  }
+if (item.phone || item.email) {
+    const phones = String(item.phone || '').replace(/['`]/g, '')
+        .split(/[;]+/).map(s => s.trim()).filter(Boolean);
+    const emails = String(item.email || '').replace(/['`]/g, '')
+        .split(/[;]+/).map(s => s.trim()).filter(Boolean);
+    phones.forEach(p => {
+        let d = p.replace(/\D/g, '');
+        if (d.length === 11 && d[0] === '8') d = '7' + d.slice(1);
+        if (d.length === 10) d = '7' + d;
+        parts.push('<a class="chip" href="tel:+' + d + '">' + svgPhone() +
+            '<span>' + escapeHtml(p) + '</span></a>');
+    });
+    emails.forEach(e => {
+        parts.push('<a class="chip" href="mailto:' + escapeHtml(e) + '">' + svgMail() +
+            '<span>' + escapeHtml(e) + '</span></a>');
+    });
+}
+
   const rawLinks = String(item.social_links || '').split(/[\s,;]+/).filter(Boolean);
   rawLinks.forEach(link => {
     const t = socialType(link);
@@ -1204,8 +1235,10 @@ function ensureLazyObserver() {
   const aMin = num(item.audience_min);
   const aMax = num(item.audience_max);
   const audience = (aMin || aMax)
-    ? '<div class="row"><span>Охват: ' + (aMin ? aMin.toLocaleString('ru-RU') : '—') + ' — ' + (aMax ? aMax.toLocaleString('ru-RU') : '—') + '</span></div>'
+    ? '<div class="row"><span>Охват: ' + (aMin ? aMin.toLocaleString('ru-RU') : '—')
+      + (aMax && aMax !== aMin ? ' — ' + aMax.toLocaleString('ru-RU') : '') + '</span></div>'
     : '';
+
   const price = num(item.price_from)
     ? '<div class="row"><span class="price">от ' + num(item.price_from).toLocaleString('ru-RU') + ' руб.</span></div>'
     : '';
