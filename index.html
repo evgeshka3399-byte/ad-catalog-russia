@@ -875,13 +875,32 @@ function passes(item, f, skip) {
             const block = document.getElementById('loadBlock');
             if (block) block.classList.add('error');
         }
+// ===== ОТБОР ШАПОК ТАБЛИЦЫ =====
+// Строки-заголовки в Google Таблице (в т.ч. повторные в середине) приходят
+// как обычные записи: name="Название", category="category" и т.п. Отбрасываем их.
+const HEADER_WORDS = ['название', 'наименование', 'name', 'category', 'категория',
+    'тип', 'регион', 'region', 'город', 'city', 'описание', 'охват', 'цена',
+    'контакты', 'сайт', 'телефон', 'email', 'почта', 'статус', 'соцсети',
+    'аудитория', 'охват аудитории', 'возраст ца', 'интересы', 'локальность'];
+function isHeaderRow(item) {
+    const name = String(item.name || '').trim().toLowerCase();
+    const cat  = String(item.category || '').trim().toLowerCase();
+    const reg  = String(item.region || '').trim().toLowerCase();
+    const type = String(item.type || '').trim().toLowerCase();
+    if (HEADER_WORDS.includes(name)) return true;                 // в поле имени — служебное слово
+    if (['category', 'категория', 'тип', 'type'].includes(cat)) return true; // category в поле типа
+    if (['category', 'категория', 'тип', 'type'].includes(type)) return true;
+    if (HEADER_WORDS.includes(type) || HEADER_WORDS.includes(reg)) return true;
+    if (!name && !cat && !reg) return true;                       // полностью пустая строка
+    return false;
+}
 
         async function fetchData() {
             startLoader();
             try {
                 const response = await fetch(API_URL);
                 if (!response.ok) throw new Error('API недоступен');
-                allData = (await response.json()).map(normalizeCard);
+                allData = (await response.json()).map(normalizeCard).filter(i => !isHeaderRow(i));
                 if (!Array.isArray(allData) || !allData.length) throw new Error('Пустой ответ API');
                 populateFilters();
                 renderResults(allData);
@@ -891,7 +910,7 @@ function passes(item, f, skip) {
                 loaderText('Основной источник не отвечает — пробуем резервный…');
                 try {
                     const response = await fetch(FALLBACK_URL);
-                    allData = (await response.json()).map(normalizeCard);
+                    allData = (await response.json()).map(normalizeCard).filter(i => !isHeaderRow(i));
                     if (!Array.isArray(allData) || !allData.length) throw new Error('Пустой ответ');
                     populateFilters();
                     renderResults(allData);
@@ -1016,7 +1035,8 @@ function mapInterests(raw) {
   });
   const typeSelect = document.getElementById('typeFilter');
   typeSelect.innerHTML = '<option value="">Типы площадок: Все типы</option>';
-  [...new Set(allData.map(i => i.category).filter(Boolean))].sort().forEach(t => {
+  [...new Set(allData.map(i => (i.category || '').trim()).filter(t => t && !HEADER_WORDS.includes(t.toLowerCase())))].sort().forEach(t => {
+
     const o = document.createElement('option');
     o.value = t; o.textContent = t;
     typeSelect.appendChild(o);
