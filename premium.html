@@ -556,7 +556,8 @@
         </div>
         <section class="pm-block">
             <h2>Оставьте заявку</h2>
-            <p class="pm-form-note">Мы свяжемся с вами в течение <b>24 часов</b>, оформим подписку и откроем доступ.</p>
+           <p class="pm-form-note">Мы ответим в течение <b>24 часов</b> на email, который вы укажете ниже.</p>
+<div class="pm-mailnote">✉️ Общение — только по email. Ответ придёт с адреса ad-catalog-ru@ya.ru на почту, указанную в заявке. Телефоны и мессенджеры мы не используем: если вам пишут в WhatsApp или Telegram от имени каталога — это не мы.</div>
             <form class="pm-form" id="pmForm">
                 <div class="pm-row">
                     <div class="pm-col">
@@ -564,16 +565,17 @@
                         <input type="text" id="pmName" required>
                     </div>
                     <div class="pm-col">
-                        <label>Email или Max для связи *</label>
-                        <input type="text" id="pmContact" required>
+                       <label>Email для связи *</label>
+<input type="email" id="pmContact" required placeholder="например: ivan@mail.ru" autocomplete="email">
+
                     </div>
                 </div>
                 <label>Кто вы</label>
                 <textarea id="pmWho" placeholder="Например: маркетолог, ищу площадки для клиента / владелец Telegram-канала / агентство..."></textarea>
                 <p class="pm-consent">Нажимая «Отправить», вы соглашаетесь на обработку указанных данных для связи с вами.</p>
                 <button type="submit" class="pm-btn">Отправить</button>
-                <div class="pm-status" id="pmStatus">Заявка отправлена — ответим в течение 24 часов.</div>
-               
+               <div class="pm-status" id="pmStatus">Заявка отправлена — ответим в течение 24 часов на указанную почту.</div>
+              
             </form>
         </section>
         <section class="pm-block">
@@ -627,7 +629,8 @@
     </main>
     <footer>
         AD Catalog Russia — каталог рекламных площадок и агентств России<br>
-        Контакты. Почта: <a href="mailto:ad-catalog-ru@ya.ru">ad-catalog-ru@ya.ru</a>
+       Контакты — только email: <a href="mailto:ad-catalog-ru@ya.ru">ad-catalog-ru@ya.ru</a>. Телефоны и мессенджеры от имени каталога не используются.
+
     </footer>
     <script>
         function setupPopovers() {
@@ -658,7 +661,12 @@
   var name = document.getElementById('pmName').value.trim();
   var contact = document.getElementById('pmContact').value.trim();
   var who = document.getElementById('pmWho').value.trim();
-  if (!name || !contact) return;
+ if (!name || !contact) return;
+if (contact.indexOf('@') === -1 || contact.indexOf('.') === -1) {
+    status.textContent = 'Укажите, пожалуйста, корректный email — ответ придёт на него.';
+    status.classList.add('show', 'pm-status-err');
+    return;
+}
   if (window.ym) ym(114270099, 'reachGoal', 'premium_form_submit');
   var status = document.getElementById('pmStatus');
   var btn = document.querySelector('#pmForm .pm-btn');
@@ -674,7 +682,9 @@
     }).then(function () {
       btn.disabled = false;
       btn.textContent = btnText;
-      status.classList.add('show');
+      status.textContent = 'Заявка отправлена — ответим в течение 24 часов на указанную почту.';
+status.classList.remove('pm-status-err');
+status.classList.add('show');
       document.getElementById('pmForm').reset();
     }).catch(function () {
       btn.disabled = false;
