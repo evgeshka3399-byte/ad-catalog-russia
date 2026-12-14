@@ -1190,12 +1190,12 @@ function buildBreakdown(list) {
     const t = String(it.category || '').trim().toLowerCase();
     if (t === 'площадка') p++;
     else if (t === 'агентство') a++;
-    else o++;
-  });
+    else if (t === 'оператор') o++;
+    });
   const parts = [];
   if (p) parts.push(p + ' ' + pluralType(p, 'площадка', 'площадки', 'площадок'));
   if (a) parts.push(a + ' ' + pluralType(a, 'агентство', 'агентства', 'агентств'));
-  if (o) parts.push(o + ' без типа');
+  if (o) parts.push(o + ' ' + pluralType(o, 'оператор', 'оператора', 'операторов'));
   return parts.join(' · ');
 }
 
