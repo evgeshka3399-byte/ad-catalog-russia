@@ -713,7 +713,17 @@ try {
 var img = new Image();
 img.src = LOG_URL + '?action=log&name=' + encodeURIComponent(name || '') + '&t=' + Date.now();
 } catch (e) {}
-}     
+}      
+        // ФАЗА 1: лог клика по контакту (Clicks: slug/act/role/page)
+function acLog(name, act) {
+  try {
+    var img = new Image();
+    img.src = LOG_URL + '?action=log2&slug=' + encodeURIComponent(name || '') +
+      '&act=' + encodeURIComponent(act || '') +
+      '&role=' + (isPremium() ? 'premium' : 'free') +
+      '&page=index&t=' + Date.now();
+  } catch (e) {}
+}
 function checkPremiumEmail(silent) {
   const input = document.getElementById('advEmail');
   const msg = document.getElementById('advGateMsg');
@@ -1075,11 +1085,14 @@ function mapInterests(raw) {
   document.getElementById('globalSearch').addEventListener('input', applyFilters);
   document.getElementById('resetFilters').addEventListener('click', resetFilters);
   document.getElementById('onlyVerified').addEventListener('change', applyFilters);
-            document.getElementById('cardsGrid').addEventListener('click', e => {
-  const chip = e.target.closest('.chip[data-log]');
+           document.getElementById('cardsGrid').addEventListener('click', e => {
+  const chip = e.target.closest('.chip');
   if (!chip) return;
   const card = chip.closest('.card');
-  if (card) logView(card.dataset.name);
+  if (!card) return;
+  const act = chip.getAttribute('data-log-act');
+  if (act) acLog(card.dataset.name, act);          // новый лог Clicks — все действия
+  if (chip.getAttribute('data-log')) logView(card.dataset.name); // старый Views — только «Сайт»/соцсети, не трогаем
 });
 
   document.getElementById('sortBy').addEventListener('change', onAdvChange);
@@ -1242,7 +1255,7 @@ function ensureLazyObserver() {
   let html = '';
   const parts = [];
   if (utmUrl) {
-    parts.push('<a class="chip" data-log="1" href="' + escapeHtml(utmUrl) + '" target="_blank" rel="noopener">' + svgWeb() + '<span>Сайт</span></a>');
+    parts.push('<a class="chip" data-log="1" data-log-act="site" href="' + escapeHtml(utmUrl) + '" target="_blank" rel="noopener">' + svgWeb() + '<span>Сайт</span></a>');
   }
 if (item.phone || item.email) {
     const phones = String(item.phone || '').replace(/['`]/g, '')
@@ -1253,19 +1266,19 @@ if (item.phone || item.email) {
         let d = p.replace(/\D/g, '');
         if (d.length === 11 && d[0] === '8') d = '7' + d.slice(1);
         if (d.length === 10) d = '7' + d;
-        parts.push('<a class="chip" href="tel:+' + d + '">' + svgPhone() +
-            '<span>' + escapeHtml(p) + '</span></a>');
+        parts.push('<a class="chip" data-log-act="phone" href="tel:+' + d + '">' + svgPhone() +
+'<span>' + escapeHtml(p) + '</span></a>');
     });
     emails.forEach(e => {
-        parts.push('<a class="chip" href="mailto:' + escapeHtml(e) + '">' + svgMail() +
-            '<span>' + escapeHtml(e) + '</span></a>');
+        parts.push('<a class="chip" data-log-act="email" href="mailto:' + escapeHtml(e) + '">' + svgMail() +
+'<span>' + escapeHtml(e) + '</span></a>');
     });
 }
 
   const rawLinks = String(item.social_links || '').split(/[\s,;]+/).filter(Boolean);
   rawLinks.forEach(link => {
     const t = socialType(link);
-    parts.push('<a class="chip" data-log="1" href="' + escapeHtml(buildUtmUrl(link, item.name)) + '" target="_blank" rel="noopener">' + socialIcon(t) + '<span>' + socialLabel(t) + '</span></a>');
+    parts.push('<a class="chip" data-log="1" data-log-act="social" href="' + escapeHtml(buildUtmUrl(link, item.name)) + '" target="_blank" rel="noopener">' + socialIcon(t) + '<span>' + socialLabel(t) + '</span></a>');
   });
   if (parts.length) {
     html = '<div class="contacts-block"><span class="c-label">Контакты:</span>' + parts.join('') + '</div>';
@@ -1303,7 +1316,7 @@ if (item.phone || item.email) {
       if (n >= 1) premiumExtra += '<div class="budget-hint">Бюджета хватит примерно на ' + n.toLocaleString('ru-RU') + ' ' + pluralPlacement(n) + '</div>';
     }
   }
-  return '<div class="card" data-name="' + escapeHtml(name) + '" data-name="' + escapeHtml(name) + '" tabindex="0" role="link" aria-label="' + escapeHtml(name) + '">' +
+  return '<div class="card" data-name="' + escapeHtml(name) + '" tabindex="0" role="link" aria-label="' + escapeHtml(name) + '">' +
     '<h4>' + escapeHtml(name) + '</h4>' +
     '<div class="meta">' + escapeHtml(String(item.city || '')) + ', ' + escapeHtml(String(item.region || '')) + '</div>' +
     desc + audience + price + premiumExtra + buildContacts(item, utmUrl) + verified +
