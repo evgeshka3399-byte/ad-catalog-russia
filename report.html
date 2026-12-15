@@ -101,7 +101,7 @@ $('gateBtn').onclick = async () => {
   let j = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      j = await (await fetch(STATUS_URL + '?action=status&email=' + encodeURIComponent(email))).json();
+      j = await (await fetch(STATUS_URL + '?action=status&email=' + encodeURIComponent(email) + '&_=' + Date.now())).json();
       break;
     } catch (e) {
       if (attempt < 2) {
@@ -121,12 +121,11 @@ $('gateBtn').onclick = async () => {
   }
 };
 
-
 // ---------- база ----------
 async function loadBase() {
   const m = $('pickMsg'); m.className = 'msg'; m.textContent = 'Загружаю базу…';
   try {
-    ALL = await (await fetch(DATA_URL)).json();
+    ALL = await (await fetch(DATA_URL + '?_=' + Date.now())).json();
     if (!ALL.length) throw new Error('база пуста');
     const keys = new Set();
     ALL.forEach(c => Object.keys(c).forEach(k => keys.add(k)));
