@@ -101,7 +101,7 @@
         .g3 { background: linear-gradient(135deg, #3a7d5d, #245a40); }
         .g4 { background: linear-gradient(135deg, #8a6d3b, #5d4623); }
         .g5 { background: linear-gradient(135deg, #6a5aa8, #453877); }
-
+        .g6 { background: linear-gradient(135deg, #3f8f4f, #2a5f36); }
         .popover {
             display: none;
             position: absolute;
@@ -507,6 +507,16 @@
                         <p><b>Подключить!</b> Нажмите на значок — откроется страница оформления.</p>
                     </div>
                 </a>
+<a class="nav-item" href="basket.html">
+    <div class="nav-icon g6">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+            <path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="9.5" cy="20" r="1.6" fill="#fff"/>
+            <circle cx="16.5" cy="20" r="1.6" fill="#fff"/>
+        </svg>
+    </div>
+    <span class="nav-name">Корзинка</span>
+</a>
 
             </div>
         </div>
@@ -1477,7 +1487,8 @@ function addToBasket(name) {
   localStorage.setItem(BASKET_KEY, JSON.stringify(b));
   updateBasketCount();
 }
-document.getElementById('basketBtn').addEventListener('click', () => { location.href = 'report.html'; });
+document.getElementById('basketBtn').addEventListener('click', () => { location.href = 'basket.html'; });
+
 </script>
 
 <script>
