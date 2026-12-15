@@ -98,20 +98,29 @@ $('gateBtn').onclick = async () => {
   const m = $('gateMsg');
   if (!email) { m.className = 'msg err'; m.textContent = 'Введите email.'; return; }
   m.className = 'msg'; m.textContent = 'Проверяю подписку…';
-  try {
-    const j = await (await fetch(STATUS_URL + '?action=status&email=' + encodeURIComponent(email))).json();
-    if (j.ok && j.active) {
-      m.className = 'msg ok'; m.textContent = 'Подписка активна до ' + (j.until || '') + '.';
-      $('ctor').style.display = '';
-      loadBase();
-    } else {
-      m.className = 'msg err';
-      m.innerHTML = 'Активная подписка не найдена. Оформить Premium: <a href="premium.html" style="color:#7aa7ff">premium.html</a>.';
+  let j = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      j = await (await fetch(STATUS_URL + '?action=status&email=' + encodeURIComponent(email))).json();
+      break;
+    } catch (e) {
+      if (attempt < 2) {
+        m.textContent = 'Проверяю подписку… (попытка ' + (attempt + 2) + ' из 3)';
+        await new Promise(r => setTimeout(r, 1500));
+      }
     }
-  } catch (e) {
-    m.className = 'msg err'; m.textContent = 'Не удалось проверить статус, попробуйте ещё раз.';
+  }
+  if (!j) { m.className = 'msg err'; m.textContent = 'Не удалось проверить статус, попробуйте ещё раз.'; return; }
+  if (j.ok && j.active) {
+    m.className = 'msg ok'; m.textContent = 'Подписка активна до ' + (j.until || '') + '.';
+    $('ctor').style.display = '';
+    loadBase();
+  } else {
+    m.className = 'msg err';
+    m.innerHTML = 'Активная подписка не найдена. Оформить Premium: <a href="premium.html" style="color:#7aa7ff">premium.html</a>.';
   }
 };
+
 
 // ---------- база ----------
 async function loadBase() {
