@@ -18,7 +18,7 @@ a{color:var(--blue)}
 h1{font-weight:800;font-size:1.5rem;margin:14px 0 4px;background:linear-gradient(120deg,#7ec8ff,#45d8c8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .sub{color:var(--text-dim);font-size:0.9rem;margin-bottom:16px}
 .panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:16px;box-shadow:0 3px 10px rgba(0,0,0,0.45)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 select,input[type=text],input[type=email]{background:#1f1f1f;border:1px solid var(--border);color:var(--text);border-radius:10px;padding:9px 12px;font-size:0.95rem;font-family:inherit;outline:none}
 select:focus,input[type=text]:focus{border-color:var(--blue)}
 input[type=email]{border-radius:24px;padding:13px 18px;font-size:1rem}
@@ -48,46 +48,41 @@ table.rpt th,table.rpt td{border:1px solid #999;color:#000}
 .prhead{margin-bottom:10px}
 }
 </style>
-
 </head>
 <body>
 <div class="wrap">
-<h1>Конструктор отчёта</h1>
+<h1>Корзина отчёта</h1>
 <div class="sub">AD Catalog Russia · для подписчиков Premium · до 200 карточек за один отчёт</div>
 
 <div class="panel">
-  <div class="row">
-    <input type="email" id="pmail" placeholder="Ваш email с подпиской" style="min-width:280px">
-    <button id="gateBtn">Проверить доступ</button>
-  </div>
-  <div class="msg" id="gateMsg"></div>
+<div class="row">
+<input type="email" id="pmail" placeholder="Ваш email с подпиской" style="min-width:280px">
+<button id="gateBtn">Проверить доступ</button>
+</div>
+<div class="msg" id="gateMsg"></div>
 </div>
 
 <div id="ctor" style="display:none">
-  <div class="panel">
-    <div class="row">
-      <select id="fRegion"><option value="">Регион: все</option></select>
-      <select id="fCity"><option value="">Город: все</option></select>
-      <select id="fType"><option value="">Тип: все</option></select>
-      <input type="text" id="fSearch" placeholder="Поиск по названию…" style="min-width:220px">
-      <button class="ghost" id="selFiltered">Выбрать все найденные</button>
-      <button class="ghost" id="clearSel">Сбросить выбор</button>
-    </div>
-    <div class="msg" id="pickMsg"></div>
-    <div class="cards" id="cardList"></div>
-  </div>
+<div class="panel">
+<div class="row">
+<b>Корзина отчёта</b>
+<button class="ghost" id="clearSel">Очистить корзину</button>
+</div>
+<div class="msg" id="pickMsg"></div>
+<div class="cards" id="cardList"></div>
+</div>
 
-  <div class="panel">
-    <b>Поля отчёта</b>
-    <div class="fields" id="fieldList"></div>
-    <div class="row" style="margin-top:12px">
-      <button id="csvBtn">Скачать CSV</button>
-      <button class="ghost" id="printBtn">Печать / PDF</button>
-      <span class="msg" id="rptMsg"></span>
-    </div>
-  </div>
+<div class="panel">
+<b>Поля отчёта</b>
+<div class="fields" id="fieldList"></div>
+<div class="row" style="margin-top:12px">
+<button id="csvBtn">Скачать CSV</button>
+<button class="ghost" id="printBtn">Печать / PDF</button>
+<span class="msg" id="rptMsg"></span>
+</div>
+</div>
 
-  <div id="printArea"></div>
+<div id="printArea"></div>
 </div>
 </div>
 
@@ -109,186 +104,156 @@ const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'
 
 // ---------- доступ Premium ----------
 $('gateBtn').onclick = async () => {
-  const email = $('pmail').value.trim().toLowerCase();
-  const m = $('gateMsg');
-  if (!email) { m.className = 'msg err'; m.textContent = 'Введите email.'; return; }
-  m.className = 'msg'; m.textContent = 'Проверяю подписку…';
-  let j = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      j = await (await fetch(STATUS_URL + '?action=status&email=' + encodeURIComponent(email) + '&_=' + Date.now())).json();
-      break;
-    } catch (e) {
-      if (attempt < 2) {
-        m.textContent = 'Проверяю подписку… (попытка ' + (attempt + 2) + ' из 3)';
-        await new Promise(r => setTimeout(r, 1500));
-      }
-    }
-  }
-  if (!j) { m.className = 'msg err'; m.textContent = 'Не удалось проверить статус, попробуйте ещё раз.'; return; }
-  if (j.ok && j.active) {
-    m.className = 'msg ok'; m.textContent = 'Подписка активна до ' + (j.until || '') + '.';
-    $('ctor').style.display = '';
-    loadBase();
-  } else {
-    m.className = 'msg err';
-    m.innerHTML = 'Активная подписка не найдена. Оформить Premium: <a href="premium.html" style="color:#7aa7ff">premium.html</a>.';
-  }
+const email = $('pmail').value.trim().toLowerCase();
+const m = $('gateMsg');
+if (!email) { m.className = 'msg err'; m.textContent = 'Введите email.'; return; }
+m.className = 'msg'; m.textContent = 'Проверяю подписку…';
+let j = null;
+for (let attempt = 0; attempt < 3; attempt++) {
+try {
+j = await (await fetch(STATUS_URL + '?action=status&email=' + encodeURIComponent(email) + '&_=' + Date.now())).json();
+break;
+} catch (e) {
+if (attempt < 2) {
+m.textContent = 'Проверяю подписку… (попытка ' + (attempt + 2) + ' из 3)';
+await new Promise(r => setTimeout(r, 1500));
+}
+}
+}
+if (!j) { m.className = 'msg err'; m.textContent = 'Не удалось проверить статус, попробуйте ещё раз.'; return; }
+if (j.ok && j.active) {
+m.className = 'msg ok'; m.textContent = 'Подписка активна до ' + (j.until || '') + '.';
+$('ctor').style.display = '';
+loadBase();
+} else {
+m.className = 'msg err';
+m.innerHTML = 'Активная подписка не найдена. Оформить Premium: <a href="premium.html" style="color:#7aa7ff">premium.html</a>.';
+}
 };
 
-// ---------- база ----------
+// ---------- корзина вместо базы ----------
 async function loadBase() {
-  const m = $('pickMsg'); m.className = 'msg'; m.textContent = 'Загружаю базу…';
-  try {
-    ALL = await (await fetch(DATA_URL + '?_=' + Date.now())).json();
-    if (!ALL.length) throw new Error('база пуста');
-    const keys = new Set();
-    ALL.forEach(c => Object.keys(c).forEach(k => keys.add(k)));
-    KEYS = [...keys];
-    K.name   = KEYS.find(k => k.indexOf('назв') === 0) || KEYS[0];
-    K.region = KEYS.find(k => k.indexOf('регион') >= 0) || KEYS[1];
-    K.city   = KEYS.find(k => k === 'город') || KEYS[2];
-    K.type   = KEYS.find(k => k === 'тип') || KEYS[3];
-    buildFilters(); buildFields(); renderList();
-    m.textContent = 'База загружена: ' + ALL.length + ' карточек. Отмечайте карточки и поля.';
-  } catch (e) {
-    m.className = 'msg err'; m.textContent = 'Не удалось загрузить базу: ' + e.message;
-  }
+const m = $('pickMsg'); m.className = 'msg'; m.textContent = 'Читаю корзину…';
+try {
+let basket = [];
+try { basket = JSON.parse(localStorage.getItem('adcBasket') || '[]'); } catch (e) {}
+ALL = basket.map(c => c.raw || c);
+if (!ALL.length) { m.className = 'msg warn'; m.innerHTML = 'Корзина пуста. Открой <a href="index.html">каталог</a> и добавь карточки кнопкой «+ В корзину».'; return; }
+const keys = new Set();
+ALL.forEach(c => Object.keys(c).forEach(k => keys.add(k)));
+KEYS = [...keys];
+K.name   = KEYS.find(k => k.indexOf('назв') === 0) || KEYS[0];
+K.region = KEYS.find(k => k.indexOf('регион') >= 0) || KEYS[1];
+K.city   = KEYS.find(k => k === 'город') || KEYS[2];
+K.type   = KEYS.find(k => k === 'тип') || KEYS[3];
+buildFields(); ALL.forEach((c, i) => chosen.add(i)); renderList();
+m.textContent = 'В корзине ' + ALL.length + ' карточек. Снимай галочки — строка уйдёт из отчёта.';
+} catch (e) {
+m.className = 'msg err'; m.textContent = 'Не удалось прочитать корзину: ' + e.message;
+}
 }
 
-function uniq(key) { const s = new Set(); ALL.forEach(c => { if (c[key]) s.add(c[key]); }); return [...s].sort(); }
-function citiesFor(reg) { const s = new Set(); ALL.forEach(c => { if (!reg || c[K.region] === reg) { if (c[K.city]) s.add(c[K.city]); } }); return [...s].sort(); }
-
-function buildFilters() {
-  uniq(K.region).forEach(v => $('fRegion').insertAdjacentHTML('beforeend', '<option value="' + esc(v) + '">' + esc(v) + '</option>'));
-  uniq(K.type).forEach(v => $('fType').insertAdjacentHTML('beforeend', '<option value="' + esc(v) + '">' + esc(v) + '</option>'));
-  $('fRegion').onchange = () => { rebuildCities(); renderList(); };
-  $('fCity').onchange = renderList;
-  $('fType').onchange = renderList;
-  $('fSearch').oninput = renderList;
-  rebuildCities();
-}
-function rebuildCities() {
-  $('fCity').innerHTML = '<option value="">Город: все</option>' +
-    citiesFor($('fRegion').value).map(v => '<option value="' + esc(v) + '">' + esc(v) + '</option>').join('');
-}
-
-function filtered() {
-  const reg = $('fRegion').value, cit = $('fCity').value, typ = $('fType').value;
-  const q = $('fSearch').value.trim().toLowerCase();
-  return ALL.map((c, i) => i).filter(i => {
-    const c = ALL[i];
-    return (!reg || c[K.region] === reg) && (!cit || c[K.city] === cit) &&
-      (!typ || String(c[K.type]) === typ) &&
-      (!q || String(c[K.name]).toLowerCase().indexOf(q) >= 0);
-  });
-}
+function filtered() { return ALL.map((c, i) => i); }
 
 function renderList() {
-  const ids = filtered();
-  $('cardList').innerHTML = ids.map(i => {
-    const c = ALL[i];
-    return '<label><input type="checkbox" data-i="' + i + '"' + (chosen.has(i) ? ' checked' : '') + '>' +
-      '<span><b>' + esc(c[K.name]) + '</b> · ' + esc(c[K.city] || '') + ' · ' + esc(c[K.type] || '') + '</span></label>';
-  }).join('') || '<div style="padding:10px;color:#9fb0cd">Ничего не найдено.</div>';
-  updateMsg(ids.length);
+const ids = filtered();
+$('cardList').innerHTML = ids.map(i => {
+const c = ALL[i];
+return '<label><input type="checkbox" data-i="' + i + '"' + (chosen.has(i) ? ' checked' : '') + '>' +
+'<span><b>' + esc(c[K.name]) + '</b> · ' + esc(c[K.city] || '') + ' · ' + esc(c[K.type] || '') + '</span></label>';
+}).join('') || '<div style="padding:10px;color:#9fb0cd">Ничего не найдено.</div>';
+updateMsg(ids.length);
 }
 function updateMsg(n) {
-  $('pickMsg').className = 'msg';
-  $('pickMsg').textContent = 'Найдено: ' + n + '. Выбрано: ' + chosen.size + ' из ' + LIMIT + '.';
+$('pickMsg').className = 'msg';
+$('pickMsg').textContent = 'Карточек: ' + n + '. Отмечено: ' + chosen.size + ' из ' + LIMIT + '.';
 }
 function warn(t) { $('pickMsg').className = 'msg warn'; $('pickMsg').textContent = t; }
 
 $('cardList').addEventListener('change', e => {
-  const cb = e.target.closest('input[type=checkbox]'); if (!cb) return;
-  const i = Number(cb.getAttribute('data-i'));
-  if (cb.checked) {
-    if (chosen.size >= LIMIT) { cb.checked = false; warn('Лимит — ' + LIMIT + ' карточек на отчёт.'); return; }
-    chosen.add(i);
-  } else chosen.delete(i);
-  updateMsg(filtered().length);
+const cb = e.target.closest('input[type=checkbox]'); if (!cb) return;
+const i = Number(cb.getAttribute('data-i'));
+if (cb.checked) {
+if (chosen.size >= LIMIT) { cb.checked = false; warn('Лимит — ' + LIMIT + ' карточек на отчёт.'); return; }
+chosen.add(i);
+} else chosen.delete(i);
+updateMsg(filtered().length);
 });
 
-$('selFiltered').onclick = () => {
-  const ids = filtered();
-  if (ids.length > LIMIT) warn('Найдено ' + ids.length + ' — больше лимита, выбраны первые ' + LIMIT + '.');
-  for (const i of ids) { if (chosen.size >= LIMIT) break; chosen.add(i); }
-  renderList();
-};
-$('clearSel').onclick = () => { chosen.clear(); renderList(); };
+$('clearSel').onclick = () => { localStorage.removeItem('adcBasket'); location.reload(); };
 
 // ---------- поля ----------
 function buildFields() {
-  [K.name, K.region, K.city, K.type].forEach(k => fields.add(k));
-  const list = KEYS.map(k => [k, k.replace(/_/g, ' ')]);
-  list.push(['__w7', PSEUDO.__w7], ['__all', PSEUDO.__all]);
-  $('fieldList').innerHTML = list.map(p =>
-    '<label><input type="checkbox" data-k="' + p[0] + '"' + (fields.has(p[0]) ? ' checked' : '') + '>' + esc(p[1]) + '</label>').join('');
+[K.name, K.region, K.city, K.type].forEach(k => fields.add(k));
+const list = KEYS.map(k => [k, k.replace(/_/g, ' ')]);
+list.push(['__w7', PSEUDO.__w7], ['__all', PSEUDO.__all]);
+$('fieldList').innerHTML = list.map(p =>
+'<label><input type="checkbox" data-k="' + p[0] + '"' + (fields.has(p[0]) ? ' checked' : '') + '>' + esc(p[1]) + '</label>').join('');
 }
 $('fieldList').addEventListener('change', e => {
-  const cb = e.target.closest('input[type=checkbox]'); if (!cb) return;
-  const k = cb.getAttribute('data-k');
-  cb.checked ? fields.add(k) : fields.delete(k);
+const cb = e.target.closest('input[type=checkbox]'); if (!cb) return;
+const k = cb.getAttribute('data-k');
+cb.checked ? fields.add(k) : fields.delete(k);
 });
 
 // ---------- статистика переходов (пачками по 20) ----------
 async function collectStats(list, msgEl) {
-  const names = [...new Set(list.map(c => String(c[K.name])))].filter(n => !(n in statsCache));
-  for (let i = 0; i < names.length; i += 20) {
-    msgEl.textContent = 'Собираю статистику переходов: ' + Math.min(i + 20, names.length) + ' из ' + names.length + '…';
-    await Promise.all(names.slice(i, i + 20).map(async n => {
-      try {
-        const j = await (await fetch(STATUS_URL + '?action=stats&slug=' + encodeURIComponent(n))).json();
-        statsCache[n] = j.ok ? j.data : { week: 0, total: 0 };
-      } catch (e) { statsCache[n] = { week: 0, total: 0 }; }
-    }));
-  }
+const names = [...new Set(list.map(c => String(c[K.name])))].filter(n => !(n in statsCache));
+for (let i = 0; i < names.length; i += 20) {
+msgEl.textContent = 'Собираю статистику переходов: ' + Math.min(i + 20, names.length) + ' из ' + names.length + '…';
+await Promise.all(names.slice(i, i + 20).map(async n => {
+try {
+const j = await (await fetch(STATUS_URL + '?action=stats&slug=' + encodeURIComponent(n))).json();
+statsCache[n] = j.ok ? j.data : { week: 0, total: 0 };
+} catch (e) { statsCache[n] = { week: 0, total: 0 }; }
+}));
+}
 }
 function cellVal(c, k) {
-  if (k === '__w7' || k === '__all') {
-    const s = statsCache[String(c[K.name])] || { week: 0, total: 0 };
-    return k === '__w7' ? s.week : s.total;
-  }
-  return c[k];
+if (k === '__w7' || k === '__all') {
+const s = statsCache[String(c[K.name])] || { week: 0, total: 0 };
+return k === '__w7' ? s.week : s.total;
+}
+return c[k];
 }
 
 // ---------- сборка ----------
 async function buildData() {
-  const cols = [...fields];
-  if (!cols.length) throw new Error('Выберите хотя бы одно поле.');
-  if (!chosen.size) throw new Error('Выберите хотя бы одну карточку.');
-  const list = [...chosen].sort((a, b) => a - b).map(i => ALL[i]);
-  if (cols.indexOf('__w7') >= 0 || cols.indexOf('__all') >= 0) await collectStats(list, $('rptMsg'));
-  const heads = cols.map(k => k === '__w7' ? PSEUDO.__w7 : k === '__all' ? PSEUDO.__all : k.replace(/_/g, ' '));
-  return { cols, heads, list };
+const cols = [...fields];
+if (!cols.length) throw new Error('Выберите хотя бы одно поле.');
+if (!chosen.size) throw new Error('Выберите хотя бы одну карточку.');
+const list = [...chosen].sort((a, b) => a - b).map(i => ALL[i]);
+if (cols.indexOf('__w7') >= 0 || cols.indexOf('__all') >= 0) await collectStats(list, $('rptMsg'));
+const heads = cols.map(k => k === '__w7' ? PSEUDO.__w7 : k === '__all' ? PSEUDO.__all : k.replace(/_/g, ' '));
+return { cols, heads, list };
 }
 function csvCell(v) { v = String(v == null ? '' : v); return '"' + v.replace(/"/g, '""') + '"'; }
 
 $('csvBtn').onclick = async () => {
-  const m = $('rptMsg'); m.className = 'msg'; m.textContent = 'Готовлю CSV…';
-  try {
-    const { cols, heads, list } = await buildData();
-    const csv = '\ufeff' + [heads.map(csvCell)].concat(list.map(c => cols.map(k => csvCell(cellVal(c, k)))))
-      .map(r => r.join(';')).join('\r\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'ad-catalog-report-' + new Date().toISOString().slice(0, 10) + '.csv';
-    a.click(); URL.revokeObjectURL(a.href);
-    m.textContent = 'CSV готов: ' + list.length + ' строк.';
-  } catch (e) { m.className = 'msg err'; m.textContent = e.message; }
+const m = $('rptMsg'); m.className = 'msg'; m.textContent = 'Готовлю CSV…';
+try {
+const { cols, heads, list } = await buildData();
+const csv = '\ufeff' + [heads.map(csvCell)].concat(list.map(c => cols.map(k => csvCell(cellVal(c, k)))))
+.map(r => r.join(';')).join('\r\n');
+const a = document.createElement('a');
+a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+a.download = 'ad-catalog-report-' + new Date().toISOString().slice(0, 10) + '.csv';
+a.click(); URL.revokeObjectURL(a.href);
+m.textContent = 'CSV готов: ' + list.length + ' строк.';
+} catch (e) { m.className = 'msg err'; m.textContent = e.message; }
 };
 
 $('printBtn').onclick = async () => {
-  const m = $('rptMsg'); m.className = 'msg'; m.textContent = 'Готовлю печать…';
-  try {
-    const { cols, heads, list } = await buildData();
-    $('printArea').innerHTML =
-      '<div class="prhead"><b>AD Catalog Russia — отчёт</b><br>' + new Date().toLocaleDateString('ru-RU') +
-      ' · карточек: ' + list.length + '</div>' +
-      '<table class="rpt"><tr>' + heads.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr>' +
-      list.map(c => '<tr>' + cols.map(k => '<td>' + esc(cellVal(c, k)) + '</td>').join('') + '</tr>').join('') + '</table>';
-    setTimeout(() => window.print(), 300);
-  } catch (e) { m.className = 'msg err'; m.textContent = e.message; }
+const m = $('rptMsg'); m.className = 'msg'; m.textContent = 'Готовлю печать…';
+try {
+const { cols, heads, list } = await buildData();
+$('printArea').innerHTML =
+'<div class="prhead"><b>AD Catalog Russia — отчёт</b><br>' + new Date().toLocaleDateString('ru-RU') +
+' · карточек: ' + list.length + '</div>' +
+'<table class="rpt"><tr>' + heads.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr>' +
+list.map(c => '<tr>' + cols.map(k => '<td>' + esc(cellVal(c, k)) + '</td>').join('') + '</tr>').join('') + '</table>';
+setTimeout(() => window.print(), 300);
+} catch (e) { m.className = 'msg err'; m.textContent = e.message; }
 };
 </script>
 </body>
