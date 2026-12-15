@@ -578,6 +578,9 @@
     <option value="price_desc">Цена: дороже</option>
   </select>
 </div>
+            <div class="adv-row">
+<button id="basketBtn" class="btn-reset" type="button">Корзина отчёта: <span id="basketCount">0</span></button>
+</div>
 <div class="adv-panel" id="advPanel">
   <div class="adv-group">
     <div class="adv-title">Цена размещения от, руб.</div>
@@ -843,6 +846,7 @@ function passes(item, f, skip) {
             fetchData();
             setupEventListeners();
             setupPopovers();
+            updateBasketCount();
             applyPremiumState();
         });
 
@@ -1084,6 +1088,13 @@ function mapInterests(raw) {
   document.getElementById('typeFilter').addEventListener('change', applyFilters);
   document.getElementById('globalSearch').addEventListener('input', applyFilters);
   document.getElementById('resetFilters').addEventListener('click', resetFilters);
+   document.getElementById('cardsGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-add]');
+  if (!b) return;
+  addToBasket(b.getAttribute('data-add'));
+  b.textContent = '✓ В корзине';
+});
+         
   document.getElementById('onlyVerified').addEventListener('change', applyFilters);
            document.getElementById('cardsGrid').addEventListener('click', e => {
   const chip = e.target.closest('.chip');
@@ -1320,6 +1331,7 @@ if (item.phone || item.email) {
     '<h4>' + escapeHtml(name) + '</h4>' +
     '<div class="meta">' + escapeHtml(String(item.city || '')) + ', ' + escapeHtml(String(item.region || '')) + '</div>' +
     desc + audience + price + premiumExtra + buildContacts(item, utmUrl) + verified +
+'<button class="chip" type="button" data-add="' + escapeHtml(name) + '" style="margin-top:8px">+ В корзину</button>' +
     '</div>';
 }
 
@@ -1444,6 +1456,30 @@ function renderEmptyHints(f) {
 }
 
     </script>
+    <script>
+// ===== КОРЗИНА ОТЧЁТА =====
+const BASKET_KEY = 'adcBasket';
+const BASKET_LIMIT = 200;
+function loadBasket() {
+  try { return JSON.parse(localStorage.getItem(BASKET_KEY) || '[]'); } catch (e) { return []; }
+}
+function updateBasketCount() {
+  const el = document.getElementById('basketCount');
+  if (el) el.textContent = String(loadBasket().length);
+}
+function addToBasket(name) {
+  const b = loadBasket();
+  if (b.some(x => (x.name || '') === name)) return;
+  const c = allData.find(i => (i.name || '') === name);
+  if (!c) return;
+  if (b.length >= BASKET_LIMIT) { alert('Корзина полна: максимум ' + BASKET_LIMIT + ' карточек.'); return; }
+  b.push({ name: name, raw: c });
+  localStorage.setItem(BASKET_KEY, JSON.stringify(b));
+  updateBasketCount();
+}
+document.getElementById('basketBtn').addEventListener('click', () => { location.href = 'report.html'; });
+</script>
+
 <script>
 // ===== ВРЕМЕННАЯ КНОПКА ТЕСТА PREMIUM (удалить блок вместе с кнопкой перед релизом) =====
 (function () {
