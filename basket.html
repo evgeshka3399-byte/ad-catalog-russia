@@ -92,6 +92,7 @@ ym(114270099, 'init', { clickmap:true, trackLinks:true, accurateTrackBounce:true
 <div class="row" style="margin-top:12px">
 <button id="csvBtn">Скачать CSV</button>
 <button class="ghost" id="printBtn">Печать / PDF</button>
+ <button class="ghost" id="anaBtn"> Аналитика по выбранному</button>
 <span class="msg" id="rptMsg"></span>
 </div>
 </div>
@@ -306,6 +307,12 @@ setTimeout(() => window.print(), 300);
 
 $('csvBtn').onclick = () => requireAccess(makeCsv);
 $('printBtn').onclick = () => requireAccess(makePrint);
+$('anaBtn').onclick = () => {
+  if (!chosen.size) return;
+  const list = [...new Set([...chosen].sort((a, b) => a - b).map(i => String(ALL[i][K.name])))];
+  try { localStorage.setItem('adcAnalyticsSlugs', JSON.stringify(list)); } catch (e) {}
+  location.href = 'analytics.html';
+};
 
 loadBase();
 </script>
