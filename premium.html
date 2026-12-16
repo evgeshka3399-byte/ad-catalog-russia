@@ -621,6 +621,7 @@
                 <h3>После оформления премиум на сайте будут доступны дополнительные возможности!</h3>
                 <ul>
                     <li>🔍 <b>Расширенные фильтры:</b> по охватам, ЦА, ценам.</li>
+                    <li> 🧾 <b>Корзина отчёта:</b> отмечайте карточки квадратиками на главной и выгружайте CSV/PDF — <a href="basket.html">открыть корзину</a>.</li>
                     <li>📤 <b>Экспорт базы контактов в Excel/CSV</b> для вашей CRM.</li>
                     <li>📈 <b>Глубокая аналитика переходов за 60–90 дней:</b> не просто клики, а поведение.</li>
                     <li>⭐ <b>Приоритетная поддержка</b> и помощь в переговорах с площадками.</li>
@@ -732,10 +733,12 @@ status.classList.add('show');
                 fetch(url)
                     .then(function (r) { return r.json(); })
                     .then(function (data) {
-                        if (data && data.ok && data.active) {
-                            show('✅ Premium активен до ' + data.until + '.', 'ok');
-                        } else if (data && data.ok) {
-                            show('Пока не нашли активный Premium для этого email. Если вы уже оплатили — проверьте email в чеке от ЮKassa или напишите нам.', 'no');
+                       if (data && data.ok && data.active) {
+show(' ✅ Premium активен до ' + data.until + '.', 'ok');
+localStorage.setItem('adcPremiumEmail', email.toLowerCase());
+out.insertAdjacentHTML('beforeend', '<div style="margin-top:12px;"><a class="pm-btn" href="basket.html" style="display:inline-block;text-decoration:none;">Корзина отчёта →</a></div>');
+} else if (data && data.ok) {
+                    show('Пока не нашли активный Premium для этого email. Если вы уже оплатили — проверьте email в чеке от ЮKassa или напишите нам.', 'no');
                         } else {
                             show('Не удалось выполнить проверку. Попробуйте ещё раз позже.', 'err');
                         }
