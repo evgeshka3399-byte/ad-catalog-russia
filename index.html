@@ -255,6 +255,9 @@
 }
 .selbox:hover span { border-color: var(--blue); }
 .selbox input:checked + span { border-color: var(--green); background: var(--green); color: #fff; }
+.sel-btn { margin-left: auto; background: #3a3a3a; color: var(--text-dim); border: 2px solid #9a9a9a; border-radius: 10px; padding: 8px 20px; font-size: 0.95rem; font-weight: 600; cursor: not-allowed; transition: border-color .15s, background .15s, color .15s; }
+.sel-btn.active { background: var(--green); border-color: var(--green); color: #fff; cursor: pointer; }
+.sel-btn.active:hover { filter: brightness(1.1); }
 
         .chip { cursor: pointer; transition: border-color 0.15s, background 0.15s, color 0.15s; }
         .chip:hover { border-color: var(--blue); background: rgba(77,159,255,0.12); color: var(--text); }
@@ -607,7 +610,7 @@
 <option value="price_asc">Цена: дешевле</option>
 <option value="price_desc">Цена: дороже</option>
 </select>
-<button id="addSelBtn" class="btn-reset" type="button" style="display:none; margin-left:auto;">Добавить в корзину: <span id="selCount">0</span></button>
+<button id="addSelBtn" class="btn-reset sel-btn" type="button" disabled>Добавить в корзину</button>
 </div>
 
 <div class="adv-panel" id="advPanel">
@@ -1537,10 +1540,11 @@ function updateSelBtn() {
     const s = cb.parentElement.querySelector('span');
     if (s) s.textContent = String(num);
   });
-  const btn = document.getElementById('addSelBtn');
-  if (btn) btn.style.display = boxes.length ? '' : 'none';
-  const c = document.getElementById('selCount');
-  if (c) c.textContent = String(boxes.length);
+   const btn = document.getElementById('addSelBtn');
+  if (btn) {
+    btn.disabled = !boxes.length;
+    btn.classList.toggle('active', boxes.length > 0);
+  }
 }
 
 function addSelectedToBasket() {
