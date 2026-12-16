@@ -102,6 +102,8 @@
         .g4 { background: linear-gradient(135deg, #8a6d3b, #5d4623); }
         .g5 { background: linear-gradient(135deg, #6a5aa8, #453877); }
         .g6 { background: linear-gradient(135deg, #3f8f4f, #2a5f36); }
+        .nav-icon { position: relative; }
+        .basket-badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--red); color: #fff; font-size: 0.72rem; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.5); }
         .popover {
             display: none;
             position: absolute;
@@ -521,15 +523,14 @@
                     </div>
                 </a>
 <a class="nav-item" href="basket.html">
-    <div class="nav-icon g6">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-            <path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="9.5" cy="20" r="1.6" fill="#fff"/>
-            <circle cx="16.5" cy="20" r="1.6" fill="#fff"/>
-        </svg>
-    </div>
-    <span class="nav-name">Корзинка</span>
-</a>
+<div class="nav-icon g6">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+<path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="9.5" cy="20" r="1.6" fill="#fff"/>
+<circle cx="16.5" cy="20" r="1.6" fill="#fff"/>
+</svg>
+<span id="basketBadge" class="basket-badge" style="display:none;">0</span>
+</div>
 
             </div>
         </div>
@@ -592,19 +593,17 @@
                 <button id="resetFilters" class="btn-reset">Сброс</button>
             </div>
 
-           <div class="adv-row">
-  <button id="advToggle" class="btn-reset" type="button">▼ 🔒 Расширенные фильтры</button>
-  <label class="chk-verified"><input type="checkbox" id="onlyVerified"> Только проверенные</label>
-  <select id="sortBy" disabled>
-    <option value="">Сортировка: по умолчанию</option>
-    <option value="price_asc">Цена: дешевле</option>
-    <option value="price_desc">Цена: дороже</option>
-  </select>
+ <div class="adv-row">
+<button id="advToggle" class="btn-reset" type="button"> ▼ 🔒 Расширенные фильтры</button>
+<label class="chk-verified"><input type="checkbox" id="onlyVerified"> Только проверенные</label>
+<select id="sortBy" disabled>
+<option value="">Сортировка: по умолчанию</option>
+<option value="price_asc">Цена: дешевле</option>
+<option value="price_desc">Цена: дороже</option>
+</select>
+<button id="addSelBtn" class="btn-reset" type="button" style="display:none; margin-left:auto;">Добавить в корзину: <span id="selCount">0</span></button>
 </div>
-<div class="adv-row">
-<button id="addSelBtn" class="btn-reset" type="button" style="display:none;">Добавить в корзину: <span id="selCount">0</span></button>
-<button id="basketBtn" class="btn-reset" type="button">Корзина отчёта: <span id="basketCount">0</span></button>
-</div>
+
 <div class="adv-panel" id="advPanel">
   <div class="adv-group">
     <div class="adv-title">Цена размещения от, руб.</div>
@@ -1492,8 +1491,11 @@ function loadBasket() {
   try { return JSON.parse(localStorage.getItem(BASKET_KEY) || '[]'); } catch (e) { return []; }
 }
 function updateBasketCount() {
-  const el = document.getElementById('basketCount');
-  if (el) el.textContent = String(loadBasket().length);
+  const badge = document.getElementById('basketBadge');
+  const n = loadBasket().length;
+  if (!badge) return;
+  badge.textContent = String(n);
+  badge.style.display = n ? 'flex' : 'none';
 }
 function addToBasket(name) {
   const b = loadBasket();
@@ -1505,7 +1507,6 @@ function addToBasket(name) {
   localStorage.setItem(BASKET_KEY, JSON.stringify(b));
   updateBasketCount();
 }
-document.getElementById('basketBtn').addEventListener('click', () => { location.href = 'basket.html'; });
 function updateSelBtn() {
   const n = document.querySelectorAll('.selCard:checked').length;
   const btn = document.getElementById('addSelBtn');
