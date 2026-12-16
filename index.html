@@ -103,7 +103,13 @@
         .g5 { background: linear-gradient(135deg, #6a5aa8, #453877); }
         .g6 { background: linear-gradient(135deg, #3f8f4f, #2a5f36); }
         .nav-icon { position: relative; }
-        .basket-badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--red); color: #fff; font-size: 0.72rem; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.5); }
+      
+        .basket-badge { position: absolute; bottom: -4px; left: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--red); color: #fff; font-size: 0.72rem; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.5); }
+#toastBox { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 2000; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.site-toast { background: var(--bg-card); border: 1px solid var(--blue); color: var(--text); border-radius: 12px; padding: 12px 20px; font-size: 0.95rem; box-shadow: 0 6px 20px rgba(0,0,0,0.6); animation: toastIn .25s ease; max-width: 90vw; }
+.site-toast.hide { opacity: 0; transition: opacity .5s; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
         .popover {
             display: none;
             position: absolute;
@@ -238,15 +244,15 @@
             position: relative;
         }
         .card h4 { padding-right: 30px; }
-.selbox { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; cursor: pointer; z-index: 3; }
+.selbox { position: absolute; top: 10px; right: 10px; min-width: 26px; height: 26px; cursor: pointer; z-index: 3; }
 .selbox input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .selbox span {
-  position: absolute; inset: 0; border: 2px solid var(--border); border-radius: 7px;
-  background: var(--bg-card); color: transparent; font-size: 15px; line-height: 1;
   display: flex; align-items: center; justify-content: center;
+  min-width: 26px; height: 26px; padding: 0 7px; box-sizing: border-box;
+  border: 2px solid #9a9a9a; border-radius: 7px;
+  background: #3a3a3a; color: transparent; font-size: 0.85rem; font-weight: 700; line-height: 1;
   transition: border-color .15s, background .15s, color .15s;
 }
-.selbox span::before { content: '✓'; }
 .selbox:hover span { border-color: var(--blue); }
 .selbox input:checked + span { border-color: var(--green); background: var(--green); color: #fff; }
 
@@ -1497,24 +1503,46 @@ function updateBasketCount() {
   badge.textContent = String(n);
   badge.style.display = n ? 'flex' : 'none';
 }
+        function showToast(text) {
+  const box = document.getElementById('toastBox');
+  if (!box) { alert(text); return; }
+  const t = document.createElement('div');
+  t.className = 'site-toast';
+  t.textContent = text;
+  box.appendChild(t);
+  setTimeout(() => { t.classList.add('hide'); }, 2600);
+  setTimeout(() => { t.remove(); }, 3200);
+}
 function addToBasket(name) {
   const b = loadBasket();
   if (b.some(x => (x.name || '') === name)) return;
   const c = allData.find(i => (i.name || '') === name);
   if (!c) return;
-  if (b.length >= BASKET_LIMIT) { alert('Корзина полна: максимум ' + BASKET_LIMIT + ' карточек.'); return; }
+ if (b.length >= BASKET_LIMIT) { showToast('Корзина полна: максимум ' + BASKET_LIMIT + ' карточек.'); return; }
   b.push({ name: name, raw: c });
   localStorage.setItem(BASKET_KEY, JSON.stringify(b));
   updateBasketCount();
 }
+let selOrder = [];
 function updateSelBtn() {
-  const n = document.querySelectorAll('.selCard:checked').length;
+  const boxes = [...document.querySelectorAll('.selCard:checked')];
+  const checked = new Set(boxes.map(b => b.getAttribute('data-sel')));
+  selOrder = selOrder.filter(n => checked.has(n));
+  boxes.forEach(cb => {
+    const name = cb.getAttribute('data-sel');
+    if (!selOrder.includes(name)) selOrder.push(name);
+  });
+  boxes.forEach(cb => {
+    const num = selOrder.indexOf(cb.getAttribute('data-sel')) + 1;
+    const s = cb.parentElement.querySelector('span');
+    if (s) s.textContent = String(num);
+  });
   const btn = document.getElementById('addSelBtn');
-  if (!btn) return;
-  btn.style.display = n ? '' : 'none';
+  if (btn) btn.style.display = boxes.length ? '' : 'none';
   const c = document.getElementById('selCount');
-  if (c) c.textContent = String(n);
+  if (c) c.textContent = String(boxes.length);
 }
+
 function addSelectedToBasket() {
   const boxes = [...document.querySelectorAll('.selCard:checked')];
   if (!boxes.length) return;
@@ -1532,7 +1560,8 @@ function addSelectedToBasket() {
   let msg = 'В корзину добавлено: ' + added;
   if (skipped) msg += ' · уже были в корзине: ' + skipped;
   if (full) msg += ' · корзина полна (лимит ' + BASKET_LIMIT + ')';
-  alert(msg);
+  showToast(msg);
+
 }
 document.getElementById('addSelBtn').addEventListener('click', addSelectedToBasket);
 document.getElementById('cardsGrid').addEventListener('change', e => {
@@ -1547,6 +1576,7 @@ document.getElementById('cardsGrid').addEventListener('change', e => {
 // При каждой загрузке тихо сверяем статус: активна — сайт открыт, истекла — закрыт.
 if (localStorage.getItem(PM_EMAIL_KEY)) checkPremiumEmail(true);
 </script>
+<div id="toastBox"></div>
 
 </body>
 </html>
