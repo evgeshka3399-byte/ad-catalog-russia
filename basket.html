@@ -204,20 +204,29 @@ $('gateClose').onclick = e => { e.preventDefault(); closeGate(); };
 $('gateOverlay').addEventListener('click', e => { if (e.target === $('gateOverlay')) closeGate(); });
 
 async function requireAccess(next) {
-pendingAction = next;
-const saved = localStorage.getItem('adcPremiumEmail');
-if (saved) {
-$('gateEmail').value = saved;
-openGate('Проверяю подписку…');
-const j = await checkAccess(saved);
-if (j && j.ok && j.active) { closeGate(); const f = pendingAction; pendingAction = null; f(); return; }
-$('gateMsg').className = 'msg err';
-$('gateMsg').innerHTML = 'Активная подписка не найдена по email ' + esc(saved) + '. Проверьте email или <a href="premium.html">оформите Premium</a>.';
-return;
+  pendingAction = next;
+  const saved = localStorage.getItem('adcPremiumEmail');
+  if (saved) {
+    // премиум уже проверялся ранее — сверяемся молча, окно не открываем
+    const j = await checkAccess(saved);
+    if (j && j.ok && j.active) {
+      const f = pendingAction; pendingAction = null; f();
+      return;
+    }
+    // подписки нет / истекла / сервер не ответил — тогда показываем гейт
+    $('gateEmail').value = saved;
+    $('gateMsg').className = 'msg err';
+    $('gateMsg').innerHTML = j
+      ? 'Активная подписка не найдена по email ' + esc(saved) + '. Проверьте email или <a href="premium.html">оформите Premium</a>.'
+      : 'Не удалось проверить статус подписки, попробуйте ещё раз.';
+    openGate();
+    return;
+  }
+  $('gateMsg').textContent = '';
+  openGate();
 }
-$('gateMsg').textContent = '';
-openGate();
-}
+
+
 $('gateGo').onclick = async () => {
 const email = $('gateEmail').value.trim().toLowerCase();
 const m = $('gateMsg');
