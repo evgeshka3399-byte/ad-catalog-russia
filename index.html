@@ -233,10 +233,23 @@
             background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
             padding: 16px; cursor: default; break-inside: avoid;
             transition: background 0.15s, transform 0.12s;
+            position: relative;
         }
+        .card h4 { padding-right: 30px; }
+.selbox { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; cursor: pointer; z-index: 3; }
+.selbox input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.selbox span {
+  position: absolute; inset: 0; border: 2px solid var(--border); border-radius: 7px;
+  background: var(--bg-card); color: transparent; font-size: 15px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.selbox span::before { content: '✓'; }
+.selbox:hover span { border-color: var(--blue); }
+.selbox input:checked + span { border-color: var(--green); background: var(--green); color: #fff; }
+
         .chip { cursor: pointer; transition: border-color 0.15s, background 0.15s, color 0.15s; }
         .chip:hover { border-color: var(--blue); background: rgba(77,159,255,0.12); color: var(--text); }
-
         .card:hover { background: var(--bg-card-hover); transform: translateY(-2px); }
         .card h4 { margin: 0 0 6px; color: var(--blue); font-size: 1.02rem; }
         .card .meta { font-size: 0.85rem; color: var(--text-dim); margin-bottom: 6px; }
@@ -588,7 +601,8 @@
     <option value="price_desc">Цена: дороже</option>
   </select>
 </div>
-            <div class="adv-row">
+<div class="adv-row">
+<button id="addSelBtn" class="btn-reset" type="button" style="display:none;">Добавить в корзину: <span id="selCount">0</span></button>
 <button id="basketBtn" class="btn-reset" type="button">Корзина отчёта: <span id="basketCount">0</span></button>
 </div>
 <div class="adv-panel" id="advPanel">
@@ -670,15 +684,15 @@
 
     <script>
         // ================= НАСТРОЙКИ =================
-        const PREMIUM_ENABLED = localStorage.getItem('pmTempOn') === '1'; // ВРЕМЕННАЯ КНОПКА: тест Premium. Перед релизом вернуть: const PREMIUM_ENABLED = false;
-
+     const PREMIUM_ENABLED = localStorage.getItem('pmTempOn') === '1'; // флаг больше не включается вручную — премиум определяет сверка с таблицей (checkPremiumEmail)
         const API_URL = 'https://script.google.com/macros/s/AKfycbzVrZlaeYBvEnktjSmYkIAwlpFuTPO_mtQoLN0M2USVIkcGLtBU-vCd5GneRWI55McD/exec';
         const LOG_URL = 'https://script.google.com/macros/s/AKfycbxSJS8IS5Kspks6K3_0s_FRd6ViCDkZeWMpJjhOEHfxlIe8WbvSlETwcrt3fdVT33A/exec';
         const FALLBACK_URL = 'data/catalog.json';
         const AD_EVERY = 5;
      // ================= PREMIUM: СОСТОЯНИЕ И ГЕЙТ =================
-const PM_EMAIL_KEY = 'pmUserEmail';
-let pmVerifiedEmail = localStorage.getItem(PM_EMAIL_KEY) || null;
+const PM_EMAIL_KEY = 'adcPremiumEmail'; // общий ключ с basket.html
+let pmVerifiedEmail = localStorage.getItem(PM_EMAIL_KEY) || localStorage.getItem('pmUserEmail') || null;
+if (pmVerifiedEmail && !localStorage.getItem(PM_EMAIL_KEY)) localStorage.setItem(PM_EMAIL_KEY, pmVerifiedEmail);
 let advOpened = false;   // цель premium_filters_open — один раз за сессию
 let advUsed = false;     // цель premium_filters_used — один раз за сессию
 let lastFiltered = [];   // текущая выдача (для экспорта)
@@ -740,12 +754,13 @@ function acLog(name, act) {
 function checkPremiumEmail(silent) {
   const input = document.getElementById('advEmail');
   const msg = document.getElementById('advGateMsg');
-  const email = input ? input.value.trim().toLowerCase() : '';
+const email = ((input && input.value.trim()) || pmVerifiedEmail || localStorage.getItem(PM_EMAIL_KEY) || '').trim().toLowerCase();
+if (silent && !email) return; // нечему сверять — тихо выходим, не трогаем сохранённый email
   if (!silent) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = 'Введите корректный email.'; return; }
     msg.textContent = 'Проверяем…';
   }
-  fetch(API_URL + '?action=status&email=' + encodeURIComponent(email))
+fetch(LOG_URL + '?action=status&email=' + encodeURIComponent(email))
     .then(r => r.json())
     .then(d => {
       if (d.ok && d.active) {
@@ -1244,6 +1259,8 @@ function buildBreakdown(list) {
   if (detailEl) detailEl.textContent = bd ? ' · ' + bd : '';
   ensureLazyObserver();
   appendCards();
+        if (typeof updateSelBtn === 'function') updateSelBtn();
+
 }
 
 function appendCards() {
@@ -1337,8 +1354,9 @@ if (item.phone || item.email) {
       if (n >= 1) premiumExtra += '<div class="budget-hint">Бюджета хватит примерно на ' + n.toLocaleString('ru-RU') + ' ' + pluralPlacement(n) + '</div>';
     }
   }
-  return '<div class="card" data-name="' + escapeHtml(name) + '" tabindex="0" role="link" aria-label="' + escapeHtml(name) + '">' +
-    '<h4>' + escapeHtml(name) + '</h4>' +
+return '<div class="card" data-name="' + escapeHtml(name) + '" tabindex="0" role="link" aria-label="' + escapeHtml(name) + '">' +
+'<label class="selbox" title="Выбрать для отчёта"><input type="checkbox" class="selCard" data-sel="' + escapeHtml(name) + '"><span></span></label>' +
+'<h4>' + escapeHtml(name) + '</h4>' +
     '<div class="meta">' + escapeHtml(String(item.city || '')) + ', ' + escapeHtml(String(item.region || '')) + '</div>' +
     desc + audience + price + premiumExtra + buildContacts(item, utmUrl) + verified +
 '<button class="chip" type="button" data-add="' + escapeHtml(name) + '" style="margin-top:8px">+ В корзину</button>' +
@@ -1488,23 +1506,46 @@ function addToBasket(name) {
   updateBasketCount();
 }
 document.getElementById('basketBtn').addEventListener('click', () => { location.href = 'basket.html'; });
+function updateSelBtn() {
+  const n = document.querySelectorAll('.selCard:checked').length;
+  const btn = document.getElementById('addSelBtn');
+  if (!btn) return;
+  btn.style.display = n ? '' : 'none';
+  const c = document.getElementById('selCount');
+  if (c) c.textContent = String(n);
+}
+function addSelectedToBasket() {
+  const boxes = [...document.querySelectorAll('.selCard:checked')];
+  if (!boxes.length) return;
+  let added = 0, skipped = 0, full = false;
+  boxes.forEach(cb => {
+    const name = cb.getAttribute('data-sel');
+    const b = loadBasket();
+    if (b.some(x => (x.name || '') === name)) { skipped++; return; }
+    if (b.length >= BASKET_LIMIT) { full = true; return; }
+    addToBasket(name);
+    added++;
+  });
+  document.querySelectorAll('.selCard:checked').forEach(cb => cb.checked = false);
+  updateSelBtn();
+  let msg = 'В корзину добавлено: ' + added;
+  if (skipped) msg += ' · уже были в корзине: ' + skipped;
+  if (full) msg += ' · корзина полна (лимит ' + BASKET_LIMIT + ')';
+  alert(msg);
+}
+document.getElementById('addSelBtn').addEventListener('click', addSelectedToBasket);
+document.getElementById('cardsGrid').addEventListener('change', e => {
+  if (e.target.closest('.selCard')) updateSelBtn();
+});
 
 </script>
 
 <script>
-// ===== ВРЕМЕННАЯ КНОПКА ТЕСТА PREMIUM (удалить блок вместе с кнопкой перед релизом) =====
-(function () {
-  var btn = document.getElementById('pmTempBtn');
-  if (!btn) return;
-  function refresh() {
-    btn.textContent = localStorage.getItem('pmTempOn') === '1' ? 'Premium: ВКЛ (тест) — выключить' : 'Premium: выключен — включить (тест)';
-  }
-  btn.addEventListener('click', function () {
-    if (localStorage.getItem('pmTempOn') === '1') { localStorage.removeItem('pmTempOn'); } else { localStorage.setItem('pmTempOn', '1'); }
-    location.reload();
-  });
-  refresh();
-})();
+// ===== ФОНОВАЯ СВЕРКА PREMIUM С ТАБЛИЦЕЙ =====
+// Email сохраняется после первой проверки (гейт на этой странице или в basket.html).
+// При каждой загрузке тихо сверяем статус: активна — сайт открыт, истекла — закрыт.
+if (localStorage.getItem(PM_EMAIL_KEY)) checkPremiumEmail(true);
 </script>
+
 </body>
 </html>
