@@ -241,9 +241,8 @@ const s = String(c[k] == null ? '' : c[k]).trim();
 if (!s || /\d{4}-\d{2}-\d{2}T/.test(s)) return '';
 const n = parseFloat(s.replace(',', '.'));
 return isNaN(n) ? '' : String(n).replace('.', ',');
-return c[k];
 }
-
+return c[k];
 // ---------- гейт Premium ----------
 function checkAccess(email) {
 return fetch(STATUS_URL + '?action=status&email=' + encodeURIComponent(email) + '&_=' + Date.now())
