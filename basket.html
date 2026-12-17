@@ -174,15 +174,21 @@ $('clearSel').onclick = () => { localStorage.removeItem('adcBasket'); location.r
 // ---------- поля ----------
 function buildFields() {
 [K.name, K.region, K.city, K.type].forEach(k => fields.add(k));
+try {
+const saved = JSON.parse(localStorage.getItem('adcFields') || '[]');
+saved.filter(k => k === '__w7' || k === '__all' || KEYS.indexOf(k) >= 0).forEach(k => fields.add(k));
+} catch (e) {}
 const list = KEYS.map(k => [k, k.replace(/_/g, ' ')]);
 list.push(['__w7', PSEUDO.__w7], ['__all', PSEUDO.__all]);
 $('fieldList').innerHTML = list.map(p =>
 '<label><input type="checkbox" data-k="' + p[0] + '"' + (fields.has(p[0]) ? ' checked' : '') + '>' + esc(p[1]) + '</label>').join('');
 }
+
 $('fieldList').addEventListener('change', e => {
 const cb = e.target.closest('input[type=checkbox]'); if (!cb) return;
 const k = cb.getAttribute('data-k');
 cb.checked ? fields.add(k) : fields.delete(k);
+try { localStorage.setItem('adcFields', JSON.stringify([...fields])); } catch (err) {}
 });
 
 // ---------- статистика переходов ----------
@@ -202,6 +208,12 @@ function cellVal(c, k) {
 if (k === '__w7' || k === '__all') {
 const s = statsCache[String(c[K.name])] || { week: 0, total: 0 };
 return k === '__w7' ? s.week : s.total;
+}
+if (k === 'rating') {
+const s = String(c[k] == null ? '' : c[k]).trim();
+if (!s || /\d{4}-\d{2}-\d{2}T/.test(s)) return '';
+const n = parseFloat(s.replace(',', '.'));
+return isNaN(n) ? '' : String(n);
 }
 return c[k];
 }
@@ -281,6 +293,7 @@ function csvCell(v) { v = String(v == null ? '' : v); return '"' + v.replace(/"/
 
 async function makeCsv() {
 const m = $('rptMsg'); m.className = 'msg'; m.textContent = 'Готовлю CSV…';
+const b = $('csvBtn'); const bt = b.textContent; b.disabled = true; b.textContent = 'Готовлю…';
 try {
 const { cols, heads, list } = await buildData();
 const csv = '\ufeff' + [heads.map(csvCell)].concat(list.map(c => cols.map(k => csvCell(cellVal(c, k)))))
@@ -289,11 +302,14 @@ const a = document.createElement('a');
 a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
 a.download = 'ad-catalog-report-' + new Date().toISOString().slice(0, 10) + '.csv';
 a.click(); URL.revokeObjectURL(a.href);
-m.textContent = 'CSV готов: ' + list.length + ' строк.';
+m.textContent = 'CSV готов: ' + list.length + ' строк, колонок: ' + cols.length + '. Файл скачан.';
 } catch (e) { m.className = 'msg err'; m.textContent = e.message; }
+b.disabled = false; b.textContent = bt;
 }
+
 async function makePrint() {
 const m = $('rptMsg'); m.className = 'msg'; m.textContent = 'Готовлю печать…';
+const b = $('printBtn'); const bt = b.textContent; b.disabled = true; b.textContent = 'Готовлю…';
 try {
 const { cols, heads, list } = await buildData();
 $('printArea').innerHTML =
@@ -301,8 +317,9 @@ $('printArea').innerHTML =
 ' · карточек: ' + list.length + '</div>' +
 '<table class="rpt"><tr>' + heads.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr>' +
 list.map(c => '<tr>' + cols.map(k => '<td>' + esc(cellVal(c, k)) + '</td>').join('') + '</tr>').join('') + '</table>';
-setTimeout(() => window.print(), 300);
+setTimeout(() => { window.print(); }, 300);
 } catch (e) { m.className = 'msg err'; m.textContent = e.message; }
+b.disabled = false; b.textContent = bt;
 }
 
 $('csvBtn').onclick = () => requireAccess(makeCsv);
