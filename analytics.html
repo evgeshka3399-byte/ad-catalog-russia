@@ -39,6 +39,10 @@ button.ghost{background:transparent;border:1px solid var(--border);color:var(--t
 #gateCard h3{margin:0 0 8px;color:var(--gold)}
 #gateCard p{margin:0 0 12px;font-size:0.92rem;color:var(--text-dim)}
 #gateCard .row{display:flex;gap:8px;justify-content:center;margin-top:10px}
+#loader{text-align:center;color:var(--text-dim);font-size:0.95rem;padding:24px}
+#loader .spin{display:inline-block;width:26px;height:26px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .9s linear infinite;margin-right:10px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+
 </style>
 </head>
 <body>
@@ -47,7 +51,7 @@ button.ghost{background:transparent;border:1px solid var(--border);color:var(--t
 <div class="sub">AD Catalog Russia · аналитика переходов по карточкам — Premium</div>
 <div class="msg" id="modeInfo"></div>
 <div style="margin:8px 0"><button class="ghost" id="allBaseBtn" style="display:none">Показать всю базу</button></div>
-
+<div class="panel" id="loader" style="display:none"><span class="spin"></span>Загружаю статистику — это может занять до 10 секунд…</div>
 <div id="statsBox">
 <div class="panel">
 <h3>Клики по дням (30 дней)</h3>
@@ -92,7 +96,8 @@ const EMAIL_KEY = 'adcPremiumEmail';
 function getSel(){ try { return JSON.parse(localStorage.getItem(SEL_KEY) || '[]'); } catch(e){ return []; } }
 
 const $ = id => document.getElementById(id);
-
+function showLoader(){ $('loader').style.display = 'block'; }
+function hideLoader(){ $('loader').style.display = 'none'; }
 function openGate(){ $('gateOverlay').classList.add('show'); }
 function closeGate(){ $('gateOverlay').classList.remove('show'); }
 $('gateClose').addEventListener('click', closeGate);
@@ -104,6 +109,7 @@ async function checkAccess(email){
 
 async function loadStats(){
 const sel = getSel();
+ showLoader();
 let j;
 if (sel.length) {
   const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'analytics', slugs: sel }) });
@@ -122,7 +128,7 @@ if (sel.length) {
   const hasTop = j.top && j.top.length;
  if (!hasDays && !hasTop) {
   if (sel.length) $('emptyHint').textContent = 'По выбранным карточкам пока нет зафиксированных кликов. Кликайте по контактам карточек на главной — данные появятся после ночного агрегатора (03:00) или запуска aggregateStats в редакторе.';
-  $('emptyBox').style.display = ''; return;
+ $('emptyBox').style.display = ''; hideLoader(); return;
 }
   Chart.defaults.color = '#a0a0a0';
   Chart.defaults.borderColor = '#3d3d3d';
@@ -160,10 +166,12 @@ new Chart($('chartTop'), {
         scales: { x: { beginAtZero: true, ticks: { precision: 0 } } },
         plugins: { legend: { display: false } } }
     });
+   hideLoader();
   }
 }
 
 async function requireAccess(){
+ showLoader();
   const saved = localStorage.getItem(EMAIL_KEY);
   if (saved){
     try{
@@ -175,10 +183,12 @@ async function requireAccess(){
     }catch(e){ /* сервер не ответил — покажем гейт */ }
   }
   if (saved) $('gateEmail').value = saved;
-  openGate();
+  hideLoader();
+openGate();
 }
 
 function showEmpty(){
+hideLoader();
   $('statsBox').style.display = 'block';
   $('emptyBox').style.display = '';
 }
