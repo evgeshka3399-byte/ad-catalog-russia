@@ -61,6 +61,15 @@ table.rpt th,table.rpt td{border:1px solid #999;color:#000}
 0%,100%{box-shadow:0 0 25px rgba(212,160,23,.6)}
 50%{box-shadow:0 0 70px rgba(255,205,70,1),0 0 120px rgba(212,160,23,.7)}
 }
+   button:disabled{opacity:.55;cursor:wait}
+button.busy::after{content:'...';display:inline-block;overflow:hidden;vertical-align:bottom;animation:dots 1s steps(4,end) infinite}
+@keyframes dots{0%{width:0}100%{width:1.1em}}
+@media print{
+@page{size:A4 landscape;margin:8mm}
+table.rpt{table-layout:fixed;font-size:7.5pt}
+table.rpt th,table.rpt td{padding:3px 4px;word-break:break-word;overflow-wrap:anywhere}
+}
+
 </style>
   <script type="text/javascript">
 (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
@@ -87,7 +96,7 @@ ym(114270099, 'init', { clickmap:true, trackLinks:true, accurateTrackBounce:true
 </div>
 
 <div class="panel">
-<b>Поля отчёта</b>
+<div class="row" style="margin-bottom:4px"><b>Поля отчёта</b><button class="ghost" id="allFields" style="padding:6px 12px;font-size:0.85rem">Выбрать все поля</button></div>
 <div class="fields" id="fieldList"></div>
 <div class="row" style="margin-top:12px">
 <button id="csvBtn">Скачать CSV</button>
@@ -190,6 +199,10 @@ const k = cb.getAttribute('data-k');
 cb.checked ? fields.add(k) : fields.delete(k);
 try { localStorage.setItem('adcFields', JSON.stringify([...fields])); } catch (err) {}
 });
+$('allFields').onclick = () => {
+$('fieldList').querySelectorAll('input[data-k]').forEach(cb => { cb.checked = true; fields.add(cb.getAttribute('data-k')); });
+try { localStorage.setItem('adcFields', JSON.stringify([...fields])); } catch (err) {}
+};
 
 // ---------- статистика переходов ----------
 async function collectStats(list, msgEl) {
@@ -293,10 +306,11 @@ function csvCell(v) { v = String(v == null ? '' : v); return '"' + v.replace(/"/
 
 async function makeCsv() {
 const m = $('rptMsg'); m.className = 'msg'; m.textContent = 'Готовлю CSV…';
-const b = $('csvBtn'); const bt = b.textContent; b.disabled = true; b.textContent = 'Готовлю…';
+const b = $('csvBtn'); const bt = b.textContent; b.disabled = true; b.classList.add('busy'); b.textContent = 'Готовлю';
 try {
 const { cols, heads, list } = await buildData();
-const csv = '\ufeff' + [heads.map(csvCell)].concat(list.map(c => cols.map(k => csvCell(cellVal(c, k)))))
+const numFix = v => { v = String(v == null ? '' : v).trim(); return /^\d+\.\d+$/.test(v) ? v.replace('.', ',') : v; };
+const csv = '\ufeff' + [heads.map(csvCell)].concat(list.map(c => cols.map(k => csvCell(numFix(cellVal(c, k))))))
 .map(r => r.join(';')).join('\r\n');
 const a = document.createElement('a');
 a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -304,12 +318,12 @@ a.download = 'ad-catalog-report-' + new Date().toISOString().slice(0, 10) + '.cs
 a.click(); URL.revokeObjectURL(a.href);
 m.textContent = 'CSV готов: ' + list.length + ' строк, колонок: ' + cols.length + '. Файл скачан.';
 } catch (e) { m.className = 'msg err'; m.textContent = e.message; }
-b.disabled = false; b.textContent = bt;
+b.disabled = false; b.classList.remove('busy'); b.textContent = bt;
 }
 
 async function makePrint() {
 const m = $('rptMsg'); m.className = 'msg'; m.textContent = 'Готовлю печать…';
-const b = $('printBtn'); const bt = b.textContent; b.disabled = true; b.textContent = 'Готовлю…';
+const b = $('printBtn'); const bt = b.textContent; b.disabled = true; b.classList.add('busy'); b.textContent = 'Готовлю';
 try {
 const { cols, heads, list } = await buildData();
 $('printArea').innerHTML =
@@ -319,7 +333,7 @@ $('printArea').innerHTML =
 list.map(c => '<tr>' + cols.map(k => '<td>' + esc(cellVal(c, k)) + '</td>').join('') + '</tr>').join('') + '</table>';
 setTimeout(() => { window.print(); }, 300);
 } catch (e) { m.className = 'msg err'; m.textContent = e.message; }
-b.disabled = false; b.textContent = bt;
+b.disabled = false; b.classList.remove('busy'); b.textContent = bt;
 }
 
 $('csvBtn').onclick = () => requireAccess(makeCsv);
