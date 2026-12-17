@@ -1120,13 +1120,7 @@ function mapInterests(raw) {
   document.getElementById('typeFilter').addEventListener('change', applyFilters);
   document.getElementById('globalSearch').addEventListener('input', applyFilters);
   document.getElementById('resetFilters').addEventListener('click', resetFilters);
-   document.getElementById('cardsGrid').addEventListener('click', e => {
-  const b = e.target.closest('[data-add]');
-  if (!b) return;
-  addToBasket(b.getAttribute('data-add'));
-  b.textContent = '✓ В корзине';
-});
-         
+  
   document.getElementById('onlyVerified').addEventListener('change', applyFilters);
            document.getElementById('cardsGrid').addEventListener('click', e => {
   const chip = e.target.closest('.chip');
@@ -1366,7 +1360,7 @@ return '<div class="card" data-name="' + escapeHtml(name) + '" tabindex="0" role
 '<h4>' + escapeHtml(name) + '</h4>' +
     '<div class="meta">' + escapeHtml(String(item.city || '')) + ', ' + escapeHtml(String(item.region || '')) + '</div>' +
     desc + audience + price + premiumExtra + buildContacts(item, utmUrl) + verified +
-'<button class="chip" type="button" data-add="' + escapeHtml(name) + '" style="margin-top:8px">+ В корзину</button>' +
+    (loadBasket().some(x => (x.name || '') === name) ? '<div class="chip inb-chip" style="margin-top:8px">✓ В корзине</div>' : '') +
     '</div>';
 }
 
@@ -1550,14 +1544,20 @@ function addSelectedToBasket() {
   const boxes = [...document.querySelectorAll('.selCard:checked')];
   if (!boxes.length) return;
   let added = 0, skipped = 0, full = false;
-  boxes.forEach(cb => {
-    const name = cb.getAttribute('data-sel');
-    const b = loadBasket();
-    if (b.some(x => (x.name || '') === name)) { skipped++; return; }
-    if (b.length >= BASKET_LIMIT) { full = true; return; }
-    addToBasket(name);
-    added++;
-  });
+ boxes.forEach(cb => {
+const name = cb.getAttribute('data-sel');
+const b = loadBasket();
+if (b.some(x => (x.name || '') === name)) { skipped++; return; }
+if (b.length >= BASKET_LIMIT) { full = true; return; }
+addToBasket(name);
+added++;
+document.querySelectorAll('#cardsGrid .card').forEach(el => {
+if (el.dataset.name === name && !el.querySelector('.inb-chip')) {
+el.insertAdjacentHTML('beforeend', '<div class="chip inb-chip" style="margin-top:8px">✓ В корзине</div>');
+}
+});
+});
+
   document.querySelectorAll('.selCard:checked').forEach(cb => cb.checked = false);
   updateSelBtn();
   let msg = 'В корзину добавлено: ' + added;
