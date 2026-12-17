@@ -336,7 +336,7 @@
         @media (max-width: 640px) { .pm-row { flex-direction: column; gap: 0; } }
     
         /* --- Статус Premium --- */
-        .pm-status {
+        .pm-status-check {
             background: var(--bg-panel, #262626);
             border: 1px solid var(--bg-hover, #383838);
             border-radius: 12px;
@@ -346,11 +346,11 @@
             margin-left: auto;
             margin-right: auto;
         }
-        .pm-status h3 {
+        .pm-status-check h3 {
             margin: 0 0 6px 0;
             font-size: 20px;
         }
-        .pm-status .pm-status-hint {
+        .pm-status-check .pm-status-hint {
             color: var(--text-dim, #9c9c9c);
             font-size: 14px;
             margin: 0 0 14px 0;
@@ -607,8 +607,8 @@
                 </div>
             </div>
             
-            <div class="pm-status">
-                <h3>Проверить статус Premium</h3>
+            <div class="pm-status-check">
+              <h3>Проверить статус Premium</h3>
                 <p class="pm-status-hint">Введите email, который вы указали при оплате, — покажем, активен ли доступ и до какой даты.</p>
                 <div class="pm-status-row">
                     <input type="email" id="pmStatusEmail" placeholder="Ваш email" autocomplete="email">
