@@ -243,6 +243,7 @@ const n = parseFloat(s.replace(',', '.'));
 return isNaN(n) ? '' : String(n).replace('.', ',');
 }
 return c[k];
+ }
 // ---------- гейт Premium ----------
 function checkAccess(email) {
 return fetch(STATUS_URL + '?action=status&email=' + encodeURIComponent(email) + '&_=' + Date.now())
