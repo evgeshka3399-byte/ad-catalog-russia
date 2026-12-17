@@ -96,7 +96,7 @@ ym(114270099, 'init', { clickmap:true, trackLinks:true, accurateTrackBounce:true
 </div>
 
 <div class="panel">
-<div class="row" style="margin-bottom:4px"><b>Поля отчёта</b><button class="ghost" id="allFields" style="padding:6px 12px;font-size:0.85rem">Выбрать все поля</button></div>
+<div class="row" style="margin-bottom:4px"><b>Поля отчёта</b><button class="ghost" id="allFields" style="padding:6px 12px;font-size:0.85rem">Выбрать/снять все поля</button></div>
 <div class="fields" id="fieldList"></div>
 <div class="row" style="margin-top:12px">
 <button id="csvBtn">Скачать CSV</button>
@@ -143,7 +143,7 @@ ALL = basket.map(c => c.raw || c);
 if (!ALL.length) { m.className = 'msg warn'; m.innerHTML = 'Корзина пуста. Открой <a href="index.html">каталог</a> и добавь карточки кнопкой «+ В корзину».'; return; }
 const keys = new Set();
 ALL.forEach(c => Object.keys(c).forEach(k => keys.add(k)));
-KEYS = [...keys];
+KEYS = [...keys].filter(k => String(k).trim() !== '');
 K.name   = KEYS.find(k => k.indexOf('назв') === 0) || KEYS[0];
 K.region = KEYS.find(k => k.indexOf('регион') >= 0) || KEYS[1];
 K.city   = KEYS.find(k => k === 'город') || KEYS[2];
@@ -200,7 +200,21 @@ cb.checked ? fields.add(k) : fields.delete(k);
 try { localStorage.setItem('adcFields', JSON.stringify([...fields])); } catch (err) {}
 });
 $('allFields').onclick = () => {
-$('fieldList').querySelectorAll('input[data-k]').forEach(cb => { cb.checked = true; fields.add(cb.getAttribute('data-k')); });
+const boxes = $('fieldList').querySelectorAll('input[data-k]');
+const allOn = Array.prototype.every.call(boxes, cb => cb.checked);
+if (allOn) {
+boxes.forEach(cb => {
+cb.checked = (cb.getAttribute('data-k') === K.name || cb.getAttribute('data-k') === K.region || cb.getAttribute('data-k') === K.city || cb.getAttribute('data-k') === K.type);
+});
+fields.clear();
+boxes.forEach(cb => { if (cb.checked) fields.add(cb.getAttribute('data-k')); });
+$('rptMsg').className = 'msg';
+$('rptMsg').textContent = 'Все поля сняты, оставлены обязательные: name, region, city, type.';
+} else {
+boxes.forEach(cb => { cb.checked = true; fields.add(cb.getAttribute('data-k')); });
+$('rptMsg').className = 'msg';
+$('rptMsg').textContent = 'Отмечены все поля: ' + boxes.length + '.';
+}
 try { localStorage.setItem('adcFields', JSON.stringify([...fields])); } catch (err) {}
 };
 
@@ -226,8 +240,7 @@ if (k === 'rating') {
 const s = String(c[k] == null ? '' : c[k]).trim();
 if (!s || /\d{4}-\d{2}-\d{2}T/.test(s)) return '';
 const n = parseFloat(s.replace(',', '.'));
-return isNaN(n) ? '' : String(n);
-}
+return isNaN(n) ? '' : String(n).replace('.', ',');
 return c[k];
 }
 
@@ -326,10 +339,17 @@ const m = $('rptMsg'); m.className = 'msg'; m.textContent = 'Готовлю пе
 const b = $('printBtn'); const bt = b.textContent; b.disabled = true; b.classList.add('busy'); b.textContent = 'Готовлю';
 try {
 const { cols, heads, list } = await buildData();
+const colW = h => {
+const mm = {'name':6,'region':5,'city':5,'type':5,'category':4,'specialization':8,'url':5,'utm':5,'price from':3,'lat':3,'lng':3,'address':5,'phone':5,'email':5,'audience min':3,'audience max':3,'audience size':3,'social links':4,'status':3,'notes':8,'age audience':4,'region share':4,'interests':4,'rating':3,'Переходы, 7 дней':4,'Переходы, всего':4};
+return mm[h] || 3;
+};
+const rawW = heads.map(colW);
+const tot = rawW.reduce((a, w) => a + w, 0);
+const cg = '<colgroup>' + rawW.map(w => '<col style="width:' + (w * 100 / tot).toFixed(2) + '%">').join('') + '</colgroup>';
 $('printArea').innerHTML =
 '<div class="prhead"><b>AD Catalog Russia — отчёт</b><br>' + new Date().toLocaleDateString('ru-RU') +
 ' · карточек: ' + list.length + '</div>' +
-'<table class="rpt"><tr>' + heads.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr>' +
+'<table class="rpt">' + cg + '<tr>' + heads.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr>' +
 list.map(c => '<tr>' + cols.map(k => '<td>' + esc(cellVal(c, k)) + '</td>').join('') + '</tr>').join('') + '</table>';
 setTimeout(() => { window.print(); }, 300);
 } catch (e) { m.className = 'msg err'; m.textContent = e.message; }
