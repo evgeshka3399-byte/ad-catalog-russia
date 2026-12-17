@@ -117,7 +117,7 @@ if (sel.length) {
   $('modeInfo').textContent = 'Показана аналитика по выбранным в корзине карточкам: ' + sel.length + ' шт.';
   $('allBaseBtn').style.display = '';
 }
-  $('statsBox').style.display = '';
+ $('statsBox').style.display = 'block';
   const hasDays = j.days && j.days.length;
   const hasTop = j.top && j.top.length;
  if (!hasDays && !hasTop) {
@@ -127,7 +127,8 @@ if (sel.length) {
   Chart.defaults.color = '#a0a0a0';
   Chart.defaults.borderColor = '#3d3d3d';
   if (hasDays){
-    new Chart($('chartDays'), {
+    var oldD = Chart.getChart($('chartDays')); if (oldD) oldD.destroy();
+new Chart($('chartDays'), {
       type: 'line',
       data: { labels: j.days.map(d => d.date),
         datasets: [{ label: 'Клики', data: j.days.map(d => d.clicks),
@@ -138,7 +139,8 @@ if (sel.length) {
     });
   }
   if (j.types){
-    new Chart($('chartTypes'), {
+    var oldY = Chart.getChart($('chartTypes')); if (oldY) oldY.destroy();
+new Chart($('chartTypes'), {
       type: 'doughnut',
       data: { labels: ['Сайт', 'Телефон', 'Email', 'Соцсети'],
         datasets: [{ data: [j.types.site || 0, j.types.phone || 0, j.types.email || 0, j.types.social || 0],
@@ -149,7 +151,8 @@ if (sel.length) {
   }
   if (hasTop){
     const t = j.top.slice(0, 10).reverse();
-    new Chart($('chartTop'), {
+    var oldT = Chart.getChart($('chartTop')); if (oldT) oldT.destroy();
+new Chart($('chartTop'), {
       type: 'bar',
       data: { labels: t.map(x => x.name),
         datasets: [{ label: 'Клики', data: t.map(x => x.clicks), backgroundColor: '#4caf50' }]},
@@ -176,7 +179,7 @@ async function requireAccess(){
 }
 
 function showEmpty(){
-  $('statsBox').style.display = '';
+  $('statsBox').style.display = 'block';
   $('emptyBox').style.display = '';
 }
 
