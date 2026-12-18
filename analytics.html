@@ -220,6 +220,7 @@ async function loadStats(){
     if (sel.length) $('emptyHint').textContent = 'По выбранным карточкам пока нет зафиксированных кликов. Кликайте по контактам карточек на главной — данные появятся после ночного агрегатора (03:00) или запуска aggregateStats в редакторе.';
     $('emptyBox').style.display = ''; hideLoader(); return;
   }
+ $('statsBox').style.display = 'block';
   drawCharts(j);
   hideLoader();
 }
