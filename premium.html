@@ -394,7 +394,20 @@
     
         .pm-mailnote { margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--gold); border-radius: 10px; background: rgba(212,160,23,.08); font-size: 14px; color: var(--text); }
         .pm-test-tag { color: var(--gold); font-size: 12px; font-weight: 600; white-space: nowrap; }
-        
+     
+        /* ===== ЦИФРОВАЯ КАПЧА ===== */
+.cap-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+.cap-overlay.show { display: flex; }
+.cap-box { background: var(--bg-panel, #262626); border: 1px solid var(--border, #383838); border-radius: 14px; padding: 24px; max-width: 360px; width: 100%; }
+.cap-box h3 { margin: 0 0 12px; font-size: 20px; }
+.cap-q { color: #dcdcdc; margin: 0 0 12px; font-size: 1.1rem; }
+.cap-box input { width: 100%; background: var(--bg, #1c1c1c); border: 1px solid var(--border, #383838); border-radius: 8px; color: #fff; padding: 12px 14px; font-size: 18px; text-align: center; box-sizing: border-box; }
+.cap-err { color: #ff8a8a; font-size: 14px; min-height: 18px; margin: 8px 0; }
+.cap-actions { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
+.cap-refresh { background: var(--bg-card, #2e2e2e); border: 1px solid var(--border, #3d3d3d); color: #fff; border-radius: 8px; padding: 12px 14px; font-size: 16px; cursor: pointer; }
+.cap-cancel { background: none; border: none; color: var(--text-dim, #9c9c9c); cursor: pointer; font-size: 14px; margin-left: auto; }
+.cap-note { color: var(--text-dim, #9c9c9c); font-size: 12px; margin: 12px 0 0; }
+
     </style>
 </head>
 <body>
@@ -634,6 +647,23 @@
        Контакты — только email: <a href="mailto:ad-catalog-ru@ya.ru">ad-catalog-ru@ya.ru</a>. Телефоны и мессенджеры от имени каталога не используются.
 
     </footer>
+  
+    <!-- ===== Цифровая капча (открывается по «Отправить») ===== -->
+<div class="cap-overlay" id="capOverlay" aria-hidden="true">
+  <div class="cap-box" role="dialog" aria-modal="true">
+    <h3>Подтвердите, что вы человек</h3>
+    <p class="cap-q">Сколько будет <b id="capQuestion">…</b>?</p>
+    <input type="text" inputmode="numeric" id="capInput" autocomplete="off" placeholder="Ваш ответ">
+    <div class="cap-err" id="capErr"></div>
+    <div class="cap-actions">
+      <button type="button" class="pm-btn" id="capOk">Подтвердить</button>
+      <button type="button" class="cap-refresh" id="capNew" title="Другой пример">↻</button>
+      <button type="button" class="cap-cancel" id="capCancel">Отмена</button>
+    </div>
+    <p class="cap-note">Проверка проходит на сервере — ваши данные защищены. Поля формы при ошибке не сбрасываются.</p>
+  </div>
+</div>
+
     <script>
         function setupPopovers() {
             const items = document.querySelectorAll('.nav-item');
@@ -658,53 +688,125 @@
                 if (window.ym) ym(114270099, 'reachGoal', 'premium_pay_click', { 'period': btn.dataset.period });
             });
         });
-        document.getElementById('pmForm').addEventListener('submit', function (e) {
+        // ---------- СЕРВЕРНАЯ КАПЧА: логика ----------
+var capOverlay = document.getElementById('capOverlay');
+var capQ = document.getElementById('capQuestion');
+var capInput = document.getElementById('capInput');
+var capErr = document.getElementById('capErr');
+var capOkBtn = document.getElementById('capOk');
+var capPending = null;   // данные заявки, ждущей капчи
+var capToken = null;     // одноразовый токен с сервера
+var capSending = false;
+
+function capLoad(onDone) {
+  // свежий пример с сервера: GET action=captcha, cache:'no-store' — без кэша браузера
+  fetch(APPS_SCRIPT_URL + '?action=captcha', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (!data || !data.ok || !data.id) throw new Error('no captcha');
+      capToken = data.id;
+      capQ.textContent = data.q;
+      capInput.value = '';
+      capErr.textContent = '';
+      capInput.focus();
+      if (onDone) onDone();
+    })
+    .catch(function () {
+      capErr.textContent = 'Не удалось загрузить проверку. Проверьте соединение.';
+    });
+}
+function capOpen(name, contact, who) {
+  capPending = { name: name, contact: contact, who: who };
+  capOverlay.classList.add('show');
+  capLoad(); // пример приходит с сервера — ответ в браузере не виден
+}
+function capClose() {
+  capOverlay.classList.remove('show');
+  capPending = null; // поля формы НЕ трогаем
+}
+function capConfirm() {
+  if (capSending) return;
+  var ans = capInput.value.trim();
+  if (!ans) { capErr.textContent = 'Введите ответ на пример.'; return; }
+  capSending = true;
+  capOkBtn.disabled = true;
+  capErr.textContent = 'Проверяем…';
+  fetch(APPS_SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      type: 'premium_request',
+      name: capPending.name,
+      contact: capPending.contact,
+      who: capPending.who,
+      captchaId: capToken,
+      captchaAnswer: ans,
+      ts: new Date().toISOString()
+    })
+  }).then(function (r) { return r.json(); })
+    .then(function (res) {
+      capSending = false;
+      capOkBtn.disabled = false;
+      if (res && res.ok) {
+        capClose();
+        showRequestOk(capPending);
+        return;
+      }
+      if (res && res.error === 'captcha_wrong') {
+        capErr.textContent = 'Неверно. Попробуйте ещё раз — поля формы сохранены.';
+        capLoad(); // новый пример и новый токен
+        return;
+      }
+      // captcha_expired и любые другие: у старой страницы мог не быть капчи — просим обновить
+      capErr.textContent = 'Проверка не пройдена. Обновите страницу (Ctrl+F5) и попробуйте ещё раз — поля формы сохранены.';
+      capLoad();
+    })
+    .catch(function () {
+      capSending = false;
+      capOkBtn.disabled = false;
+      capErr.textContent = 'Сеть не отвечает. Заявку можно отправить письмом.';
+      // mailto-фолбэк как резерв
+      var subject = encodeURIComponent('Заявка на премиум — AD Catalog Russia');
+      var body = encodeURIComponent('Имя: ' + capPending.name + '\nКонтакт: ' + capPending.contact + '\nКто вы: ' + capPending.who);
+      window.location.href = 'mailto:ad-catalog-ru@ya.ru?subject=' + subject + '&body=' + body;
+    });
+}
+document.getElementById('capOk').addEventListener('click', capConfirm);
+document.getElementById('capNew').addEventListener('click', function () { capLoad(); });
+document.getElementById('capCancel').addEventListener('click', capClose);
+capInput.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') { e.preventDefault(); capConfirm(); }
+});
+
+// ---------- Успешная отправка: только после ответа сервера {ok:true} ----------
+function showRequestOk(data) {
+  var status = document.getElementById('pmStatus');
+  var btn = document.querySelector('#pmForm .pm-btn');
+  btn.textContent = btn.getAttribute('data-t') || btn.textContent;
+  btn.disabled = false;
+  status.textContent = 'Заявка отправлена — ответим в течение 24 часов на указанную почту.';
+  status.classList.remove('pm-status-err');
+  status.classList.add('show');
+  document.getElementById('pmForm').reset(); // очистка только после подтверждения сервера
+}
+
+// ---------- Обработчик кнопки «Отправить» ----------
+document.getElementById('pmForm').addEventListener('submit', function (e) {
   e.preventDefault();
   var name = document.getElementById('pmName').value.trim();
   var contact = document.getElementById('pmContact').value.trim();
   var who = document.getElementById('pmWho').value.trim();
- if (!name || !contact) return;
-if (contact.indexOf('@') === -1 || contact.indexOf('.') === -1) {
+  var status = document.getElementById('pmStatus');
+  if (!name || !contact) return;
+  if (contact.indexOf('@') === -1 || contact.indexOf('.') === -1) {
     status.textContent = 'Укажите, пожалуйста, корректный email — ответ придёт на него.';
     status.classList.add('show', 'pm-status-err');
     return;
-}
+  }
   if (window.ym) ym(114270099, 'reachGoal', 'premium_form_submit');
-  var status = document.getElementById('pmStatus');
-  var btn = document.querySelector('#pmForm .pm-btn');
-  var btnText = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = 'Отправляем…';
-  status.classList.remove('show', 'pm-status-err');
-  if (APPS_SCRIPT_URL) {
-    fetch(APPS_SCRIPT_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ type: 'premium_request', name: name, contact: contact, who: who, ts: new Date().toISOString() })
-    }).then(function () {
-      btn.disabled = false;
-      btn.textContent = btnText;
-      status.textContent = 'Заявка отправлена — ответим в течение 24 часов на указанную почту.';
-status.classList.remove('pm-status-err');
-status.classList.add('show');
-      document.getElementById('pmForm').reset();
-    }).catch(function () {
-      btn.disabled = false;
-      btn.textContent = btnText;
-      mailFallback();
-    });
-  } else {
-    btn.disabled = false;
-    btn.textContent = btnText;
-    mailFallback();
-  }
-  function mailFallback() {
-    var subject = encodeURIComponent('Заявка на премиум — AD Catalog Russia');
-    var body = encodeURIComponent('Имя: ' + name + '\nКонтакт: ' + contact + '\nКто вы: ' + who);
-    window.location.href = 'mailto:ad-catalog-ru@ya.ru?subject=' + subject + '&body=' + body;
-    status.classList.add('show');
-  }
+  capOpen(name, contact, who); // окно капчи открывается здесь; поля формы не трогаем
 });
+
     </script>
 
     <script>
