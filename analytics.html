@@ -197,6 +197,8 @@ function renderDemo(){
 async function loadStats(){
   const sel = getSel();
   showLoader();
+   $('demoNote').style.display = 'none';
+  if (!sel.length) $('modeInfo').textContent = 'Показана аналитика по всей базе.';
   let j;
   try {
     if (sel.length) {
@@ -243,6 +245,7 @@ async function requireAccess(){
 function showEmpty(){
 hideLoader();
   $('statsBox').style.display = 'block';
+   $('demoNote').style.display = 'none';
   $('emptyBox').style.display = '';
 }
 
