@@ -392,6 +392,28 @@
 .ca-interests { font-size: 0.8rem; color: var(--text-dim); }
 .chk-verified { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; cursor: pointer; }
 .chk-verified input { width: auto; }
+/* ===== ФАЗА 4: форма «Не нашли площадку» ===== */
+.nf-link { color: var(--gold); font-size: 0.95rem; text-decoration: none; margin-right: 10px; cursor: pointer; }
+.nf-link:hover { text-decoration: underline; }
+#requestSection { margin: 30px auto 10px; }
+.req-panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; max-width: 900px; margin: 0 auto; }
+.req-panel h3 { margin: 0 0 4px; font-size: 1.2rem; }
+.req-hint { color: var(--text-dim); font-size: 0.88rem; margin-bottom: 12px; }
+.req-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.req-grid label { display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 3px; }
+.req-grid input, .req-grid select, .req-grid textarea { width: 100%; background: #1f1f1f; border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 9px 11px; font-size: 0.92rem; font-family: inherit; outline: none; }
+.req-grid input:focus, .req-grid select:focus, .req-grid textarea:focus { border-color: var(--blue); }
+.req-grid textarea { resize: vertical; }
+.req-wide { grid-column: 1 / -1; }
+#reqCaptchaBox { display: none; margin-top: 12px; border: 1px solid var(--gold); border-radius: 10px; padding: 12px; }
+#reqCaptchaBox.show { display: block; }
+.req-cap-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.req-cap-row input { width: 110px; text-align: center; background: #1f1f1f; border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 9px; font-size: 1rem; }
+.req-ghost { background: transparent; border: 1px solid var(--border); }
+.req-msg { color: #ff8a8a; font-size: 0.85rem; margin-top: 8px; min-height: 16px; }
+.req-status { color: var(--green); font-size: 0.9rem; margin-top: 8px; min-height: 18px; }
+#reqSubmitBtn { margin-top: 10px; }
+@media (max-width: 640px) { .req-grid { grid-template-columns: 1fr; } }
 
     </style>
 </head>
@@ -610,6 +632,7 @@
 <option value="price_asc">Цена: дешевле</option>
 <option value="price_desc">Цена: дороже</option>
 </select>
+    <a href="#requestSection" class="nf-link" id="nfLink">Не нашли свою площадку?</a>
 <button id="addSelBtn" class="btn-reset sel-btn" type="button" disabled>Добавить в корзину</button>
 </div>
 
@@ -685,6 +708,58 @@
         <div id="cardsGrid" class="grid"></div>
     </main>
 
+    <!-- ===== ФАЗА 4: «Не нашли свою площадку?» ===== -->
+<div class="container" id="requestSection">
+  <div class="req-panel">
+    <h3>Не нашли свою площадку?</h3>
+    <div class="req-hint">Добавьте площадку, запросите свой город или сообщите об ошибке в данных. Отвечаем на email в течение 24 часов.</div>
+    <form id="reqForm" autocomplete="off">
+      <div class="req-grid">
+        <div>
+          <label>Тип заявки</label>
+          <select id="reqKind">
+            <option value="add">Добавить площадку</option>
+            <option value="city">Запросить город</option>
+            <option value="fix">Исправить данные о нас</option>
+          </select>
+        </div>
+        <div>
+          <label>Название площадки *</label>
+          <input id="reqName" type="text" maxlength="200" placeholder="например, «Городская газета»">
+        </div>
+        <div>
+          <label>Город / регион</label>
+          <input id="reqCity" type="text" maxlength="100" placeholder="например, Владимир">
+        </div>
+        <div>
+          <label>Ссылка (сайт / соцсеть)</label>
+          <input id="reqUrl" type="text" maxlength="300" placeholder="https://…">
+        </div>
+        <div>
+          <label>Ваш email для ответа *</label>
+          <input id="reqEmail" type="email" maxlength="120" placeholder="you@mail.ru">
+        </div>
+        <div class="req-wide">
+          <label>Комментарий</label>
+          <textarea id="reqComment" maxlength="1000" rows="3" placeholder="Что уточнить или добавить"></textarea>
+        </div>
+      </div>
+      <div id="reqCaptchaBox">
+        <div class="req-cap-row">
+          <span>Проверка: <b id="reqCaptchaQ">…</b> =</span>
+          <input id="reqCaptchaA" inputmode="numeric" autocomplete="off" placeholder="ответ">
+          <button type="button" class="btn-reset req-ghost" id="reqConfirmBtn">Подтвердить и отправить</button>
+          <button type="button" class="btn-reset req-ghost" id="reqNewBtn" title="Другой пример">↻</button>
+          <button type="button" class="btn-reset req-ghost" id="reqHideBtn">Свернуть</button>
+        </div>
+        <div class="req-msg" id="reqCaptchaMsg"></div>
+      </div>
+      <div class="req-status" id="reqStatus"></div>
+      <button type="button" class="btn-reset" id="reqSubmitBtn">Отправить заявку</button>
+    </form>
+  </div>
+</div>
+
     <footer>
          AD Catalog Russia — каталог рекламных площадок и агентств России
     </footer>
@@ -694,6 +769,7 @@
      const PREMIUM_ENABLED = localStorage.getItem('pmTempOn') === '1'; // флаг больше не включается вручную — премиум определяет сверка с таблицей (checkPremiumEmail)
         const API_URL = 'https://script.google.com/macros/s/AKfycbzVrZlaeYBvEnktjSmYkIAwlpFuTPO_mtQoLN0M2USVIkcGLtBU-vCd5GneRWI55McD/exec';
         const LOG_URL = 'https://script.google.com/macros/s/AKfycbxSJS8IS5Kspks6K3_0s_FRd6ViCDkZeWMpJjhOEHfxlIe8WbvSlETwcrt3fdVT33A/exec';
+        const REQ_URL = 'https://script.google.com/macros/s/AKfycbzVrZlaeYBvEnktjSmYkIAwlpFuTPO_mtQoLN0M2USVIkcGLtBU-vCd5GneRWI55McD/exec';
         const FALLBACK_URL = 'data/catalog.json';
         const AD_EVERY = 5;
      // ================= PREMIUM: СОСТОЯНИЕ И ГЕЙТ =================
@@ -1580,6 +1656,96 @@ document.getElementById('cardsGrid').addEventListener('change', e => {
 if (localStorage.getItem(PM_EMAIL_KEY)) checkPremiumEmail(true);
 </script>
 <div id="toastBox"></div>
+<script>
+// ===== ФАЗА 4: форма «Не нашли площадку» + серверная капча =====
+(function () {
+  
+  var f = document.getElementById('reqForm');
+  if (!f) return;
+  var sending = false, token = null;
+
+  function loadCaptcha(focusAfter) {
+    fetch(REQ_URL + '?action=captcha', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || !d.ok || !d.id) throw new Error('no captcha');
+        token = d.id;
+        document.getElementById('reqCaptchaQ').textContent = d.q;
+        document.getElementById('reqCaptchaA').value = '';
+        document.getElementById('reqCaptchaMsg').textContent = '';
+        if (focusAfter) document.getElementById('reqCaptchaA').focus();
+      })
+      .catch(function () {
+        document.getElementById('reqCaptchaMsg').textContent = 'Не удалось загрузить проверку. Обновите страницу.';
+      });
+  }
+  document.getElementById('reqSubmitBtn').addEventListener('click', function () {
+    if (sending) return;
+    var name = document.getElementById('reqName').value.trim();
+    var email = document.getElementById('reqEmail').value.trim();
+    var st = document.getElementById('reqStatus');
+    if (!name) { st.style.color = '#ff8a8a'; st.textContent = 'Укажите название площадки.'; return; }
+    if (email.indexOf('@') === -1 || email.indexOf('.') === -1) { st.style.color = '#ff8a8a'; st.textContent = 'Укажите корректный email — на него придёт ответ.'; return; }
+    st.textContent = '';
+    if (window.ym) ym(114270099, 'reachGoal', 'request_open');
+    document.getElementById('reqCaptchaBox').classList.add('show');
+    loadCaptcha(true);
+  });
+  document.getElementById('reqNewBtn').addEventListener('click', function () { loadCaptcha(false); });
+  document.getElementById('reqHideBtn').addEventListener('click', function () {
+    document.getElementById('reqCaptchaBox').classList.remove('show');
+  });
+  document.getElementById('reqCaptchaA').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('reqConfirmBtn').click(); }
+  });
+  document.getElementById('reqConfirmBtn').addEventListener('click', function () {
+    if (sending) return;
+    var ans = document.getElementById('reqCaptchaA').value.trim();
+    if (!ans) { document.getElementById('reqCaptchaMsg').textContent = 'Введите ответ на пример.'; return; }
+    sending = true;
+    document.getElementById('reqCaptchaMsg').textContent = 'Отправляем…';
+    fetch(REQ_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        type: 'request_submit',
+        kind: document.getElementById('reqKind').value,
+        name: document.getElementById('reqName').value.trim(),
+        city: document.getElementById('reqCity').value.trim(),
+        url: document.getElementById('reqUrl').value.trim(),
+        email: document.getElementById('reqEmail').value.trim(),
+        comment: document.getElementById('reqComment').value.trim(),
+        captchaId: token,
+        captchaAnswer: ans,
+        ts: new Date().toISOString()
+      })
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      sending = false;
+      if (res && res.ok) {
+        document.getElementById('reqCaptchaBox').classList.remove('show');
+        var st = document.getElementById('reqStatus');
+        st.style.color = 'var(--green)';
+        st.textContent = 'Заявка отправлена — ответим на указанный email в течение 24 часов.';
+        f.reset();
+        return;
+      }
+      if (res && res.error === 'captcha_wrong') {
+        document.getElementById('reqCaptchaMsg').textContent = 'Неверно. Поля формы сохранены — попробуйте ещё раз.';
+        loadCaptcha(true);
+        return;
+      }
+      document.getElementById('reqCaptchaMsg').textContent = 'Проверка не пройдена. Обновите страницу (Ctrl+F5) и попробуйте снова — поля сохранены.';
+      loadCaptcha(false);
+    }).catch(function () {
+      sending = false;
+      document.getElementById('reqCaptchaMsg').textContent = 'Сеть не отвечает. Напишите нам: ad-catalog-ru@ya.ru';
+    });
+  });
+  document.getElementById('nfLink').addEventListener('click', function () {
+    if (window.ym) ym(114270099, 'reachGoal', 'request_link_click');
+  });
+})();
+</script>
 
 </body>
 </html>
