@@ -42,6 +42,10 @@ button.ghost{background:transparent;border:1px solid var(--border);color:var(--t
 #loader{text-align:center;color:var(--text-dim);font-size:0.95rem;padding:24px}
 #loader .spin{display:inline-block;width:26px;height:26px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .9s linear infinite;margin-right:10px;vertical-align:middle}
 @keyframes spin{to{transform:rotate(360deg)}}
+/* ===== ДЕМО-РЕЖИМ ДЛЯ FREE ===== */
+#demoNote{border:1px solid var(--gold)}
+#demoNote h3{color:var(--gold)}
+#demoNote .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 
 </style>
 </head>
@@ -53,6 +57,12 @@ button.ghost{background:transparent;border:1px solid var(--border);color:var(--t
 <div style="margin:8px 0"><button class="ghost" id="allBaseBtn" style="display:none">Показать всю базу</button></div>
 <div class="panel" id="loader" style="display:none"><span class="spin"></span>Загружаю статистику — это может занять до 10 секунд…</div>
 <div id="statsBox">
+ <div class="panel" id="demoNote" style="display:none">
+<h3>Пример отчёта</h3>
+<div class="hint">Данные ниже — демонстрационные: показываем, как выглядят отчёты в Premium. В подписке — аналитика по вашим карточкам, динамика по дням, экспорт в CSV и печать PDF.</div>
+<div class="btnrow"><button id="demoPremiumBtn">Оформить Premium</button><button class="ghost" id="demoGateBtn">У меня есть Premium</button></div>
+</div>
+
 <div class="panel">
 <h3>Клики по дням (30 дней)</h3>
 <div class="hint">Все зафиксированные действия: сайт, телефон, email, соцсети.</div>
@@ -107,34 +117,40 @@ async function checkAccess(email){
   return r.json();
 }
 
-async function loadStats(){
-const sel = getSel();
- showLoader();
-let j;
-if (sel.length) {
-  const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'analytics', slugs: sel }) });
-  j = await r.json();
-} else {
-  const r = await fetch(SCRIPT_URL + '?action=analytics');
-  j = await r.json();
-}
-if (!j || !j.ok) throw new Error('bad response');
-if (sel.length) {
-  $('modeInfo').textContent = 'Показана аналитика по выбранным в корзине карточкам: ' + sel.length + ' шт.';
-  $('allBaseBtn').style.display = '';
-}
- $('statsBox').style.display = 'block';
-  const hasDays = j.days && j.days.length;
-  const hasTop = j.top && j.top.length;
- if (!hasDays && !hasTop) {
-  if (sel.length) $('emptyHint').textContent = 'По выбранным карточкам пока нет зафиксированных кликов. Кликайте по контактам карточек на главной — данные появятся после ночного агрегатора (03:00) или запуска aggregateStats в редакторе.';
- $('emptyBox').style.display = ''; hideLoader(); return;
-}
+// ===== ДЕМО-ДАННЫЕ (иллюстрация для free) =====
+// Когда Stats наполнится реальными кликами — переключим на живые агрегаты action=analytics.
+const DEMO = {
+  days: (function(){
+    var arr = [], now = new Date();
+    var seq = [1,0,2,1,3,1,0,1,2,1,0,1,3,2,1,1,0,2,1,4,1,1,0,2,1,3,1,0,2,1];
+    for (var i = 29; i >= 0; i--) {
+      var x = new Date(now.getTime() - i*86400000);
+      arr.push({ date: ('0'+x.getDate()).slice(-2)+'.'+('0'+(x.getMonth()+1)).slice(-2), clicks: seq[29-i] });
+    }
+    return arr;
+  })(),
+  types: { site: 47, phone: 26, email: 11, social: 16 },
+  top: [
+    { name: 'СМИ «Пример-1»', clicks: 14 },
+    { name: 'Телеграм-канал «Пример-2»', clicks: 12 },
+    { name: 'Рекламное агентство «Пример-3»', clicks: 10 },
+    { name: 'Паблик ВК «Пример-4»', clicks: 9 },
+    { name: 'Наружная реклама «Пример-5»', clicks: 8 },
+    { name: 'СМИ «Пример-6»', clicks: 7 },
+    { name: 'Телеграм-канал «Пример-7»', clicks: 6 },
+    { name: 'Агентство «Пример-8»', clicks: 5 },
+    { name: 'Паблик ВК «Пример-9»', clicks: 4 },
+    { name: 'СМИ «Пример-10»', clicks: 3 }
+  ]
+};
+
+// Отрисовка трёх графиков — общая для реальных и демо-данных
+function drawCharts(j){
   Chart.defaults.color = '#a0a0a0';
   Chart.defaults.borderColor = '#3d3d3d';
-  if (hasDays){
+  if (j.days && j.days.length){
     var oldD = Chart.getChart($('chartDays')); if (oldD) oldD.destroy();
-new Chart($('chartDays'), {
+    new Chart($('chartDays'), {
       type: 'line',
       data: { labels: j.days.map(d => d.date),
         datasets: [{ label: 'Клики', data: j.days.map(d => d.clicks),
@@ -146,7 +162,7 @@ new Chart($('chartDays'), {
   }
   if (j.types){
     var oldY = Chart.getChart($('chartTypes')); if (oldY) oldY.destroy();
-new Chart($('chartTypes'), {
+    new Chart($('chartTypes'), {
       type: 'doughnut',
       data: { labels: ['Сайт', 'Телефон', 'Email', 'Соцсети'],
         datasets: [{ data: [j.types.site || 0, j.types.phone || 0, j.types.email || 0, j.types.social || 0],
@@ -155,10 +171,10 @@ new Chart($('chartTypes'), {
         plugins: { legend: { position: 'right' } } }
     });
   }
-  if (hasTop){
+  if (j.top && j.top.length){
     const t = j.top.slice(0, 10).reverse();
     var oldT = Chart.getChart($('chartTop')); if (oldT) oldT.destroy();
-new Chart($('chartTop'), {
+    new Chart($('chartTop'), {
       type: 'bar',
       data: { labels: t.map(x => x.name),
         datasets: [{ label: 'Клики', data: t.map(x => x.clicks), backgroundColor: '#4caf50' }]},
@@ -166,12 +182,49 @@ new Chart($('chartTop'), {
         scales: { x: { beginAtZero: true, ticks: { precision: 0 } } },
         plugins: { legend: { display: false } } }
     });
+  }
+}
+
+function renderDemo(){
+  $('statsBox').style.display = 'block';
+  $('demoNote').style.display = '';
+  $('modeInfo').textContent = 'Демо-режим: показан пример отчёта. Полная аналитика — в Premium.';
+  drawCharts(DEMO);
+  hideLoader();
+  if (window.ym) ym(114270099, 'reachGoal', 'analytics_demo_view');
+}
+
+async function loadStats(){
+  const sel = getSel();
+  showLoader();
+  let j;
+  try {
+    if (sel.length) {
+      const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'analytics', slugs: sel }) });
+      j = await r.json();
+    } else {
+      const r = await fetch(SCRIPT_URL + '?action=analytics');
+      j = await r.json();
     }
+  } catch (e) { showEmpty(); return; }
+  if (!j || !j.ok) { showEmpty(); return; }
+  if (sel.length) {
+    $('modeInfo').textContent = 'Показана аналитика по выбранным в корзине карточкам: ' + sel.length + ' шт.';
+    $('allBaseBtn').style.display = '';
+  }
+  const hasDays = j.days && j.days.length;
+  const hasTop = j.top && j.top.length;
+  if (!hasDays && !hasTop) {
+    if (sel.length) $('emptyHint').textContent = 'По выбранным карточкам пока нет зафиксированных кликов. Кликайте по контактам карточек на главной — данные появятся после ночного агрегатора (03:00) или запуска aggregateStats в редакторе.';
+    $('emptyBox').style.display = ''; hideLoader(); return;
+  }
+  drawCharts(j);
   hideLoader();
 }
 
+
 async function requireAccess(){
- showLoader();
+  showLoader();
   const saved = localStorage.getItem(EMAIL_KEY);
   if (saved){
     try{
@@ -180,12 +233,12 @@ async function requireAccess(){
         try{ await loadStats(); }catch(e){ showEmpty(); }
         return;
       }
-    }catch(e){ /* сервер не ответил — покажем гейт */ }
+    }catch(e){ /* сервер не ответил — покажем демо */ }
   }
   if (saved) $('gateEmail').value = saved;
-  hideLoader();
-openGate();
+  renderDemo(); // free сразу видит демо; гейт открывается по кнопке в панели
 }
+
 
 function showEmpty(){
 hideLoader();
@@ -213,6 +266,11 @@ $('gateBtn').addEventListener('click', async () => {
   }
 });
 $('allBaseBtn').addEventListener('click', () => { localStorage.removeItem(SEL_KEY); location.reload(); });
+$('demoPremiumBtn').addEventListener('click', () => {
+  if (window.ym) ym(114270099, 'reachGoal', 'demo_premium_click');
+  location.href = 'premium.html';
+});
+$('demoGateBtn').addEventListener('click', openGate);
 
 requireAccess();
 </script>
