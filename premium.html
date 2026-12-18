@@ -408,6 +408,18 @@
 .cap-cancel { background: none; border: none; color: var(--text-dim, #9c9c9c); cursor: pointer; font-size: 14px; margin-left: auto; }
 .cap-note { color: var(--text-dim, #9c9c9c); font-size: 12px; margin: 12px 0 0; }
 
+        /* бегущие точки: загрузка примера */
+.cap-dots { display: none; }
+.cap-q.loading #capQuestion { display: none; }
+.cap-q.loading .cap-dots { display: inline-block; }
+.cap-dots i { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--gold, #f0c94a); margin: 0 3px; vertical-align: middle; animation: capBlink 1s infinite; }
+.cap-dots i:nth-child(2) { animation-delay: .2s; }
+.cap-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes capBlink { 0%, 80%, 100% { opacity: .2; } 40% { opacity: 1; } }
+/* бегущие точки: «Проверяем» */
+.cap-err.busy::after { content: ''; animation: capDotsText 1.2s steps(1, end) infinite; }
+@keyframes capDotsText { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+
     </style>
 </head>
 <body>
@@ -652,7 +664,7 @@
 <div class="cap-overlay" id="capOverlay" aria-hidden="true">
   <div class="cap-box" role="dialog" aria-modal="true">
     <h3>Подтвердите, что вы человек</h3>
-    <p class="cap-q">Сколько будет <b id="capQuestion">…</b>?</p>
+    <p class="cap-q" id="capQline">Сколько будет <b id="capQuestion">…</b><span class="cap-dots"><i></i><i></i><i></i></span>?</p>
     <input type="text" inputmode="numeric" id="capInput" autocomplete="off" placeholder="Ваш ответ">
     <div class="cap-err" id="capErr"></div>
     <div class="cap-actions">
@@ -694,11 +706,13 @@ var capQ = document.getElementById('capQuestion');
 var capInput = document.getElementById('capInput');
 var capErr = document.getElementById('capErr');
 var capOkBtn = document.getElementById('capOk');
+var capQline = document.getElementById('capQline');
 var capPending = null;   // данные заявки, ждущей капчи
 var capToken = null;     // одноразовый токен с сервера
 var capSending = false;
 
 function capLoad(onDone) {
+    capQline.classList.add('loading');
   // свежий пример с сервера: GET action=captcha, cache:'no-store' — без кэша браузера
   fetch(APPS_SCRIPT_URL + '?action=captcha', { cache: 'no-store' })
     .then(function (r) { return r.json(); })
@@ -706,12 +720,14 @@ function capLoad(onDone) {
       if (!data || !data.ok || !data.id) throw new Error('no captcha');
       capToken = data.id;
       capQ.textContent = data.q;
+        capQline.classList.remove('loading');
       capInput.value = '';
       capErr.textContent = '';
       capInput.focus();
       if (onDone) onDone();
     })
     .catch(function () {
+        capQline.classList.remove('loading');
       capErr.textContent = 'Не удалось загрузить проверку. Проверьте соединение.';
     });
 }
@@ -730,7 +746,8 @@ function capConfirm() {
   if (!ans) { capErr.textContent = 'Введите ответ на пример.'; return; }
   capSending = true;
   capOkBtn.disabled = true;
-  capErr.textContent = 'Проверяем…';
+  capErr.textContent = 'Проверяем';
+  capErr.classList.add('busy');
   fetch(APPS_SCRIPT_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -747,6 +764,7 @@ function capConfirm() {
     .then(function (res) {
       capSending = false;
       capOkBtn.disabled = false;
+      capErr.classList.remove('busy');
       if (res && res.ok) {
         capClose();
         showRequestOk(capPending);
@@ -763,6 +781,7 @@ function capConfirm() {
     })
     .catch(function () {
       capSending = false;
+        capErr.classList.remove('busy');
       capOkBtn.disabled = false;
       capErr.textContent = 'Сеть не отвечает. Заявку можно отправить письмом.';
       // mailto-фолбэк как резерв
