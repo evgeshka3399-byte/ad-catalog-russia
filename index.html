@@ -414,6 +414,45 @@
 .req-status { color: var(--green); font-size: 0.9rem; margin-top: 8px; min-height: 18px; }
 #reqSubmitBtn { margin-top: 10px; }
 @media (max-width: 640px) { .req-grid { grid-template-columns: 1fr; } }
+/* ===== ПАНЕЛЬ «МОЙ СТАТУС» (справа от логотипа) ===== */
+.role-wrap { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); z-index: 90; }
+.role-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: #1f1f1f; border: 1px solid var(--border); color: var(--text);
+  border-radius: 22px; padding: 8px 16px; font-size: 0.9rem; cursor: pointer;
+}
+.role-btn:hover { border-color: var(--blue); }
+.role-panel {
+  display: none; position: absolute; top: calc(100% + 10px); right: 0;
+  width: min(340px, 92vw); background: #222; border: 1px solid var(--blue);
+  border-radius: 12px; padding: 14px; box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+  font-size: 0.88rem; line-height: 1.5; z-index: 120; text-align: left;
+}
+.role-panel.show { display: block; }
+.role-panel label { display: block; color: var(--text-dim); font-size: 0.78rem; margin-bottom: 4px; }
+.role-panel input[type=email] {
+  width: 100%; background: #1f1f1f; border: 1px solid var(--border);
+  color: var(--text); border-radius: 8px; padding: 8px 10px; font-size: 0.9rem; outline: none;
+}
+.role-panel input[type=email]:focus { border-color: var(--blue); }
+.role-check {
+  margin-top: 8px; width: 100%; background: var(--blue-deep); color: #fff;
+  border: none; border-radius: 8px; padding: 9px 14px; font-size: 0.9rem; cursor: pointer;
+}
+.role-check:hover { background: var(--blue); }
+.role-check:disabled { opacity: .6; cursor: default; }
+.role-result { margin-top: 10px; }
+.role-result .r-line { margin: 4px 0; }
+.role-result .r-ok { color: var(--green); }
+.role-result .r-no { color: var(--text-dim); }
+.role-result a.role-link {
+  display: inline-block; margin: 6px 6px 0 0; background: var(--gold); color: #1c1c1c;
+  font-weight: bold; padding: 7px 14px; border-radius: 8px; text-decoration: none; font-size: 0.85rem;
+}
+.role-err { color: #ff8a8a; font-size: 0.82rem; margin-top: 6px; min-height: 0; }
+@media (max-width: 760px) {
+  .role-wrap { position: static; transform: none; margin: 8px 0 4px; text-align: right; }
+}
 
     </style>
 </head>
@@ -589,6 +628,19 @@
 </span>
 
           </div>
+            <div class="role-wrap">
+  <button type="button" class="role-btn" id="roleBtn">
+    <span class="role-ico">👤</span><span id="roleBtnText">Мой статус</span>
+  </button>
+  <div class="role-panel" id="rolePanel">
+    <label for="roleEmail">Ваш email (как на карточке или при оплате Premium)</label>
+    <input type="email" id="roleEmail" placeholder="you@mail.ru" maxlength="120" autocomplete="email">
+    <button type="button" class="role-check" id="roleCheckBtn">Проверить статус</button>
+    <div class="role-result" id="roleResult"></div>
+    <div class="role-err" id="roleErr"></div>
+  </div>
+</div>
+
             <div class="logo-banner">
                 <svg class="logo-svg" viewBox="0 0 1200 130" preserveAspectRatio="xMidYMid meet" role="img" aria-label="AD Catalog Russia — каталог рекламных площадок и агентств России">
                     <defs>
@@ -1745,6 +1797,84 @@ if (localStorage.getItem(PM_EMAIL_KEY)) checkPremiumEmail(true);
     if (window.ym) ym(114270099, 'reachGoal', 'request_link_click');
   });
 })();
+    // ================= ПАНЕЛЬ «МОЙ СТАТУС» =================
+const OWNER_SLUGS_KEY = 'adcOwnerSlugs';
+const OWNER_EMAIL_KEY = 'adcOwnerEmail';
+
+(function initRolePanel() {
+  const btn = document.getElementById('roleBtn');
+  const panel = document.getElementById('rolePanel');
+  if (!btn || !panel) return;
+  document.addEventListener('click', (ev) => {
+    if (!panel.contains(ev.target) && !btn.contains(ev.target)) panel.classList.remove('show');
+  });
+  btn.addEventListener('click', () => {
+    panel.classList.toggle('show');
+    const saved = localStorage.getItem(OWNER_EMAIL_KEY) || localStorage.getItem(PM_EMAIL_KEY) || '';
+    document.getElementById('roleEmail').value = saved;
+    if (saved) roleCheck(true);
+  });
+  document.getElementById('roleCheckBtn').addEventListener('click', () => roleCheck(false));
+})();
+
+async function roleCheck(silent) {
+  const email = document.getElementById('roleEmail').value.trim().toLowerCase();
+  const res = document.getElementById('roleResult');
+  const err = document.getElementById('roleErr');
+  const btn = document.getElementById('roleCheckBtn');
+  res.innerHTML = ''; err.textContent = '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!silent) err.textContent = 'Введите корректный email.';
+    return;
+  }
+  if (!silent) { btn.disabled = true; btn.textContent = 'Проверяю…'; }
+  try {
+    // статус Premium — тем же скриптом, что и расширенные фильтры (LOG_URL)
+    const [pr, ow] = await Promise.all([
+      fetch(LOG_URL + '?action=status&email=' + encodeURIComponent(email))
+        .then(r => r.json()).catch(() => null),
+      fetch(API_URL + '?action=ownercheck&email=' + encodeURIComponent(email))
+        .then(r => r.json()).catch(() => null)
+    ]);
+    const premium = !!(pr && pr.ok && pr.active);
+    const owners = (ow && ow.ok && ow.owners) ? ow.owners : [];
+    if (premium) {
+      pmVerifiedEmail = email;              // тот же путь, что в checkPremiumEmail
+      localStorage.setItem(PM_EMAIL_KEY, email);
+    }
+    if (owners.length) {
+      localStorage.setItem(OWNER_EMAIL_KEY, email);
+      localStorage.setItem(OWNER_SLUGS_KEY, JSON.stringify(owners));
+    }
+    refreshPremiumUI();                     // разблокирует фильтры без повторной проверки
+    if (!premium && !owners.length) {
+      res.innerHTML = '<div class="r-line r-no">Premium не найден и карточек владельца с таким email нет.</div>' +
+        '<div class="r-line r-no">Оформить Premium: <a href="premium.html">premium.html</a></div>';
+    } else {
+      let html = '';
+      if (premium) html += '<div class="r-line r-ok">✅ Premium активен до ' + ((pr && pr.until) || '—') + '</div>';
+      else html += '<div class="r-line r-no">Premium: не оформлен или истёк</div>';
+      if (owners.length) {
+        html += '<div class="r-line r-ok">🏢 Вы владелец карточек каталога (' + owners.length + ')</div>' +
+          '<a class="role-link" href="dashboard.html">📊 Открыть дашборд</a>';
+        // токен дашборда без письма — dashboard.html подхватит его сам из localStorage
+        fetch(API_URL + '?action=ownertoken&email=' + encodeURIComponent(email))
+          .then(r => r.json()).then(j => {
+            if (j && j.ok && j.token) localStorage.setItem('adcOwnerToken', j.token);
+          }).catch(() => {});
+      }
+      if (premium) html += '<a class="role-link" href="analytics.html">📈 Аналитика</a>';
+      res.innerHTML = html;
+    }
+    document.getElementById('roleBtnText').textContent =
+      (premium || owners.length) ? 'Мой статус ✅' : 'Мой статус';
+    if (!silent && window.ym) ym(114270099, 'reachGoal', 'role_check_used');
+  } catch (e) {
+    if (!silent) err.textContent = 'Не удалось связаться с сервером, попробуйте позже.';
+  }
+  if (!silent) { btn.disabled = false; btn.textContent = 'Проверить статус'; }
+}
+
 </script>
 
 </body>
