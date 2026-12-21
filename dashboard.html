@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Дашборд владельца — AD Catalog Russia</title>
+<meta name="robots" content="noindex">
+<!-- СЮДА вставь строку favicon из analytics.html (строка 8, начинается с <link rel="icon"...) -->
+<script src="chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #1c1c1c; --bg-panel: #262626; --bg-card: #2e2e2e;
+  --bg-card-hover: #383838; --text: #e8e8e8; --text-dim: #a0a0a0;
+  --border: #3d3d3d; --blue: #4d9fff; --blue-deep: #005bbb;
+  --gold: #d4a017; --green: #4caf50;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: var(--bg); color: var(--text);
+  font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  min-height: 100vh; padding: 24px 16px; }
+.wrap { max-width: 760px; margin: 0 auto; }
+h1 { font-size: 24px; margin-bottom: 4px; }
+.sub { color: var(--text-dim); font-size: 14px; margin-bottom: 20px; }
+.panel { background: var(--bg-panel); border: 1px solid var(--border);
+  border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+label { display: block; color: var(--text-dim); font-size: 13px; margin-bottom: 6px; }
+input[type=email] { width: 100%; background: var(--bg); border: 1px solid var(--border);
+  color: var(--text); border-radius: 8px; padding: 10px 12px; font-size: 15px; }
+.btn { background: var(--blue-deep); color: #fff; border: none; border-radius: 8px;
+  padding: 11px 20px; font-size: 15px; cursor: pointer; }
+.btn:hover { background: var(--blue); }
+.btn:disabled { opacity: .6; cursor: default; }
+.status { margin-top: 10px; font-size: 14px; min-height: 18px; }
+.ok { color: var(--green); } .err { color: #ff8a8a; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+.tile .t-label { color: var(--text-dim); font-size: 12px; margin-bottom: 6px; }
+.tile .t-value { font-size: 22px; font-weight: 700; }
+.chan-row { margin-bottom: 10px; }
+.chan-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+.chan-bar { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+.chan-fill { height: 100%; background: var(--blue); border-radius: 4px; }
+.hidden { display: none; }
+.card-pick { width: 100%; background: var(--bg); border: 1px solid var(--border);
+  color: var(--text); border-radius: 8px; padding: 10px 12px; font-size: 15px; margin-bottom: 14px; }
+.foot { color: var(--text-dim); font-size: 12px; margin-top: 16px; }
+@media (max-width: 520px) { .tiles { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📊 Дашборд владельца</h1>
+  <div class="sub">Статистика кликов по вашей площадке — только для владельца карточки</div>
+
+  <!-- 1. Запрос ссылки -->
+  <div id="reqBlock" class="panel">
+    <label for="owEmail">Email, указанный на вашей карточке</label>
+    <input type="email" id="owEmail" placeholder="you@mail.ru" maxlength="120">
+    <div style="margin-top:12px"><button id="owBtn" class="btn">Получить ссылку на дашборд</button></div>
+    <div id="owStatus" class="status"></div>
+    <div class="foot" style="margin-top:10px">Мы отправим письмо со ссылкой на этот email. Ссылка действует 30 дней.</div>
+  </div>
+
+  <!-- 2. Ссылка отправлена -->
+  <div id="sentBlock" class="panel hidden">
+    ✉️ Письмо отправлено на <b id="sentEmail"></b>. Откройте письмо и перейдите по ссылке — дашборд откроется здесь же.
+  </div>
+
+  <!-- 3. Ссылка недействительна -->
+  <div id="expiredBlock" class="panel hidden">
+    Ссылка недействительна или устарела. Введите email в форме выше — отправим новую.
+  </div>
+
+  <!-- 4. Сам дашборд -->
+  <div id="dashBlock" class="hidden">
+    <div class="panel hidden" id="pickPanel">
+      <label for="cardPick">У вас несколько карточек — выберите площадку</label>
+      <select id="cardPick" class="card-pick"></select>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="t-label">Клики за 7 дней</div><div class="t-value" id="tWeek">—</div></div>
+      <div class="tile"><div class="t-label">Всего кликов</div><div class="t-value" id="tTotal">—</div></div>
+      <div class="tile"><div class="t-label">Топ-канал</div><div class="t-value" id="tTop">—</div></div>
+    </div>
+    <div class="panel"><canvas id="chartDays" height="120"></canvas></div>
+    <div class="panel" id="chanPanel">
+      <label style="margin-bottom:10px">Каналы — все клики</label>
+      <div id="chanList"></div>
+    </div>
+    <div class="foot">Данные обновляются раз в сутки — ночной свод в 03:00 (мск). Ссылка действует 30 дней.</div>
+  </div>
+</div>
+
+<script>
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzVrZlaeYBvEnktjSmYkIAwlpFuTPO_mtQoLN0M2USVIkcGLtBU-vCd5GneRWI55McD/exec';
+const OWNER_TOKEN_KEY = 'adcOwnerToken';
+const $ = (id) => document.getElementById(id);
+const CH = { phone: 'Телефон', email: 'Email', site: 'Сайт (с UTM)', social: 'Соцсети' };
+let chart = null, curToken = '';
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+// ---------- Запрос ссылки ----------
+$('owBtn').addEventListener('click', async () => {
+  const email = $('owEmail').value.trim().toLowerCase();
+  const st = $('owStatus');
+  st.className = 'status';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    st.textContent = 'Введите корректный email.'; st.classList.add('err'); return;
+  }
+  const btn = $('owBtn'); btn.disabled = true; btn.textContent = 'Отправляю…';
+  try {
+    const r = await fetch(SCRIPT_URL + '?action=ownerreq&email=' + encodeURIComponent(email));
+    const j = await r.json();
+    if (j.ok) {
+      $('reqBlock').classList.add('hidden');
+      $('expiredBlock').classList.add('hidden');
+      $('sentBlock').classList.remove('hidden');
+      $('sentEmail').textContent = email;
+      if (window.ym) ym(114270099, 'reachGoal', 'owner_link_request');
+    } else if (j.error === 'not_found') {
+      st.textContent = 'Карточек с таким email в каталоге нет. Укажите email, который стоит на вашей карточке.';
+      st.classList.add('err');
+    } else {
+      st.textContent = 'Ошибка сервера: ' + (j.error || 'неизвестно'); st.classList.add('err');
+    }
+  } catch (e) {
+    st.textContent = 'Не удалось связаться с сервером, попробуйте ещё раз.'; st.classList.add('err');
+  }
+  btn.disabled = false; btn.textContent = 'Получить ссылку на дашборд';
+});
+
+// ---------- Загрузка дашборда ----------
+async function loadDash(token, slug) {
+  const r = await fetch(SCRIPT_URL + '?action=owner&token=' + encodeURIComponent(token) +
+    '&slug=' + encodeURIComponent(slug || ''));
+  const j = await r.json();
+  if (!j.ok) {
+    if (j.error === 'expired') {
+      localStorage.removeItem(OWNER_TOKEN_KEY);
+      $('expiredBlock').classList.remove('hidden');
+    }
+    return;
+  }
+  $('reqBlock').classList.add('hidden'); $('sentBlock').classList.add('hidden');
+  $('expiredBlock').classList.add('hidden');
+  $('dashBlock').classList.remove('hidden');
+  curToken = token;
+  const slugs = j.slugs || [j.slug];
+  if (slugs.length > 1) {
+    $('pickPanel').classList.remove('hidden');
+    const sel = $('cardPick');
+    sel.innerHTML = slugs.map(s => '<option value="' + esc(s) + '"' +
+      (s === j.slug ? ' selected' : '') + '>' + esc(s) + '</option>').join('');
+    sel.onchange = () => loadDash(token, sel.value);
+  }
+  $('tWeek').textContent = j.week;
+  $('tTotal').textContent = j.total;
+  const acts = j.acts || {};
+  const entries = Object.keys(CH).map(k => [CH[k], acts[k] || 0]);
+  entries.sort((a, b) => b[1] - a[1]);
+  $('tTop').textContent = entries[0][1] ? entries[0][0] : '—';
+  const labels = j.days.map(d => d.label);
+  const values = j.days.map(d => d.value);
+  if (chart) chart.destroy();
+  chart = new Chart($('chartDays'), {
+    type: 'line',
+    data: { labels, datasets: [{ label: 'Клики в день', data: values,
+      borderColor: '#4d9fff', backgroundColor: 'rgba(77,159,255,.15)',
+      fill: true, tension: .3, pointRadius: 2 }] },
+    options: { plugins: { legend: { labels: { color: '#a0a0a0' } } },
+      scales: { x: { ticks: { color: '#a0a0a0' } },
+        y: { ticks: { color: '#a0a0a0' }, beginAtZero: true } } }
+  });
+  const max = Math.max(1, ...entries.map(e => e[1]));
+  $('chanList').innerHTML = entries.map(e =>
+    '<div class="chan-row"><div class="chan-head"><span>' + esc(e[0]) + '</span><span>' +
+    e[1] + '</span></div><div class="chan-bar"><div class="chan-fill" style="width:' +
+    Math.round(e[1] / max * 100) + '%"></div></div></div>').join('');
+  if (window.ym) ym(114270099, 'reachGoal', 'owner_dash_view');
+}
+
+// ---------- Старт ----------
+(async () => {
+  const token = new URLSearchParams(location.search).get('token') ||
+    localStorage.getItem(OWNER_TOKEN_KEY) || '';
+  if (!token) return; // ждём ввод email
+  try {
+    await loadDash(token);
+    localStorage.setItem(OWNER_TOKEN_KEY, token);
+  } catch (e) {}
+})();
+</script>
+
+<script type="text/javascript">
+   (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+   m[i].l=1*new Date();
+   for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}
+   k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+   })(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');
+   ym(114270099, 'init', { clickmap:true, trackLinks:true, accurateTrackBounce:true, webvisor:true });
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/114270099" style="position:absolute; left:-9999px;" alt=""></div></noscript>
+</body>
+</html>
