@@ -448,6 +448,15 @@
   font-weight: bold; padding: 7px 14px; border-radius: 8px; text-decoration: none; font-size: 0.85rem;
 }
 .role-err { color: #ff8a8a; font-size: 0.82rem; margin-top: 6px; min-height: 0; }
+        #roleCodeRow { display: none; }
+#roleCodeRow.show { display: block; }
+#roleCodeRow label { display: block; color: var(--text-dim); font-size: 0.78rem; margin: 8px 0 4px; }
+.role-code-row { display: flex; gap: 8px; }
+.role-code-row input {
+  flex: 1; background: #1f1f1f; border: 1px solid var(--border); color: var(--text);
+  border-radius: 8px; padding: 9px 10px; font-size: 1rem; letter-spacing: 3px; text-align: center; outline: none;
+}
+
 @media (max-width: 760px) {
   .role-wrap { position: static; transform: none; margin: 8px 0 4px; text-align: right; }
 }
@@ -665,6 +674,14 @@
     <label for="roleEmail">Ваш email (как на карточке или при оплате Premium)</label>
     <input type="email" id="roleEmail" placeholder="you@mail.ru" maxlength="120" autocomplete="email">
     <button type="button" class="role-check" id="roleCheckBtn">Проверить статус</button>
+      <div id="roleCodeRow">
+  <label>Код из письма</label>
+  <div class="role-code-row">
+    <input id="roleCode" type="text" inputmode="numeric" maxlength="6" placeholder="000000">
+    <button type="button" class="role-check" id="roleCodeBtn">Подтвердить</button>
+  </div>
+</div>
+
     <div class="role-result" id="roleResult"></div>
     <div class="role-err" id="roleErr"></div>
   </div>
@@ -1422,7 +1439,15 @@ function buildBreakdown(list) {
 
         // ================= РЕНДЕР СЕТКИ =================
     function renderResults(data) {
+  const _os = getOwnerSlugs();
+  if (_os.length) {
+    const _n = s => String(s || '').toLowerCase().replace(/[^a-zа-яё0-9]+/gi, '');
+    data = data.slice().sort((a, b) =>
+      (_os.some(o => _n(o) === _n(b.name || '')) ? 1 : 0) - (_os.some(o => _n(o) === _n(a.name || '')) ? 1 : 0));
+  }
   currentList = data;
+  renderedCount = 0;
+
   renderedCount = 0;
   const grid = document.getElementById('cardsGrid');
   grid.innerHTML = '';
@@ -1853,73 +1878,92 @@ const OWNER_EMAIL_KEY = 'adcOwnerEmail';
   document.addEventListener('click', (ev) => {
     if (!panel.contains(ev.target) && !btn.contains(ev.target)) panel.classList.remove('show');
   });
-  btn.addEventListener('click', () => {
-    panel.classList.toggle('show');
-    const saved = localStorage.getItem(OWNER_EMAIL_KEY) || localStorage.getItem(PM_EMAIL_KEY) || '';
-    document.getElementById('roleEmail').value = saved;
-    if (saved) roleCheck(true);
-  });
-  document.getElementById('roleCheckBtn').addEventListener('click', () => roleCheck(false));
+ btn.addEventListener('click', () => {
+  panel.classList.toggle('show');
+  const saved = localStorage.getItem(OWNER_EMAIL_KEY) || localStorage.getItem(PM_EMAIL_KEY) || '';
+  document.getElementById('roleEmail').value = saved;
+  if (localStorage.getItem('adcStatusVerified') === '1') {
+    applyRoleUI();
+    refreshPremiumUI();
+    if (saved) syncBasketLoad(saved);
+  } else {
+    const row = document.getElementById('roleCodeRow');
+    if (row) row.classList.remove('show');
+  }
+});
+document.getElementById('roleCheckBtn').addEventListener('click', () => roleRequestCode());
+document.getElementById('roleCodeBtn').addEventListener('click', () => roleConfirmCode());
+document.getElementById('roleCode').addEventListener('keydown', e => { if (e.key === 'Enter') roleConfirmCode(); });
+})();
 })();
 
-async function roleCheck(silent) {
+function roleRequestCode() {
   const email = document.getElementById('roleEmail').value.trim().toLowerCase();
   const res = document.getElementById('roleResult');
   const err = document.getElementById('roleErr');
   const btn = document.getElementById('roleCheckBtn');
   res.innerHTML = ''; err.textContent = '';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    if (!silent) err.textContent = 'Введите корректный email.';
-    return;
-  }
-  if (!silent) { btn.disabled = true; btn.textContent = 'Проверяю…'; }
-  try {
-    // статус Premium — тем же скриптом, что и расширенные фильтры (LOG_URL)
-    const [pr, ow] = await Promise.all([
-      fetch(LOG_URL + '?action=status&email=' + encodeURIComponent(email))
-        .then(r => r.json()).catch(() => null),
-      fetch(API_URL + '?action=ownercheck&email=' + encodeURIComponent(email))
-        .then(r => r.json()).catch(() => null)
-    ]);
-    const premium = !!(pr && pr.ok && pr.active);
-    const owners = (ow && ow.ok && ow.owners) ? ow.owners : [];
-    if (premium) {
-      pmVerifiedEmail = email;              // тот же путь, что в checkPremiumEmail
-      localStorage.setItem(PM_EMAIL_KEY, email);
-    }
-    if (owners.length) {
-      localStorage.setItem(OWNER_EMAIL_KEY, email);
-      localStorage.setItem(OWNER_SLUGS_KEY, JSON.stringify(owners));
-    }
-    refreshPremiumUI();                     // разблокирует фильтры без повторной проверки
-          applyRoleUI();
-    syncBasketLoad(email);
-    if (!premium && !owners.length) {
-      res.innerHTML = '<div class="r-line r-no">Premium не найден и карточек владельца с таким email нет.</div>' +
-        '<div class="r-line r-no">Оформить Premium: <a href="premium.html">premium.html</a></div>';
-    } else {
-      let html = '';
-      if (premium) html += '<div class="r-line r-ok">✅ Premium активен до ' + ((pr && pr.until) || '—') + '</div>';
-      else html += '<div class="r-line r-no">Premium: не оформлен или истёк</div>';
-      if (owners.length) {
-        html += '<div class="r-line r-ok">🏢 Вы владелец карточек каталога (' + owners.length + ')</div>' +
-          '<a class="role-link" href="dashboard.html">📊 Открыть дашборд</a>';
-        // токен дашборда без письма — dashboard.html подхватит его сам из localStorage
-        fetch(API_URL + '?action=ownertoken&email=' + encodeURIComponent(email))
-          .then(r => r.json()).then(j => {
-            if (j && j.ok && j.token) localStorage.setItem('adcOwnerToken', j.token);
-          }).catch(() => {});
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Введите корректный email.'; return; }
+  btn.disabled = true; btn.textContent = 'Отправляю код…';
+  fetch(API_URL + '?action=ownercodereq&email=' + encodeURIComponent(email))
+    .then(r => r.json())
+    .then(d => {
+      btn.disabled = false; btn.textContent = 'Проверить статус (код на email)';
+      if (!d.ok) {
+        err.textContent = d.error === 'not_found' ? 'Такой email не найден ни в Premium, ни в контактах карточек.'
+          : d.error === 'rate_limit' ? 'Код уже отправлялся — подождите пару минут.'
+          : 'Ошибка сервера, попробуйте позже.';
+        return;
       }
-      if (premium) html += '<a class="role-link" href="analytics.html">📈 Аналитика</a>';
-      res.innerHTML = html;
-    }
-       applyRoleUI();
-  if (!silent && window.ym) ym(114270099, 'reachGoal', 'role_check_used');
-  } catch (e) {
-    if (!silent) err.textContent = 'Не удалось связаться с сервером, попробуйте позже.';
-  }
-  if (!silent) { btn.disabled = false; btn.textContent = 'Проверить статус'; }
+      document.getElementById('roleCodeRow').classList.add('show');
+      document.getElementById('roleCode').focus();
+      res.innerHTML = '<div class="r-line r-ok">✉️ Код отправлен на ' + escapeHtml(email) + ' — действует 15 минут.</div>' +
+        (d.has_premium ? '<div class="r-line">Premium числится за этим email до ' + (d.until || '—') + '</div>' : '') +
+        (d.has_cards ? '<div class="r-line">Карточки с этим email найдены.</div>' : '');
+    })
+    .catch(() => { btn.disabled = false; btn.textContent = 'Проверить статус'; err.textContent = 'Сеть не отвечает.'; });
 }
+function roleConfirmCode() {
+  const email = document.getElementById('roleEmail').value.trim().toLowerCase();
+  const code = document.getElementById('roleCode').value.trim();
+  const res = document.getElementById('roleResult');
+  const err = document.getElementById('roleErr');
+  const btn = document.getElementById('roleCodeBtn');
+  err.textContent = '';
+  if (!/^\d{6}$/.test(code)) { err.textContent = 'Введите 6-значный код из письма.'; return; }
+  btn.disabled = true; btn.textContent = 'Проверяю…';
+  fetch(API_URL + '?action=ownercodecheck&email=' + encodeURIComponent(email) + '&code=' + encodeURIComponent(code))
+    .then(r => r.json())
+    .then(d => {
+      btn.disabled = false; btn.textContent = 'Подтвердить';
+      if (!d.ok) {
+        err.textContent = d.error === 'wrong_code' ? 'Неверный код.'
+          : d.error === 'code_expired' ? 'Код истёк — запросите новый.'
+          : d.error === 'too_many' ? 'Слишком много попыток — запросите новый код.'
+          : 'Ошибка сервера, попробуйте позже.';
+        return;
+      }
+      localStorage.setItem('adcStatusVerified', '1');
+      if (d.has_premium) { pmVerifiedEmail = email; localStorage.setItem(PM_EMAIL_KEY, email); }
+      if (d.owners && d.owners.length) {
+        localStorage.setItem(OWNER_EMAIL_KEY, email);
+        localStorage.setItem('adcOwnerSlugs', JSON.stringify(d.owners));
+        fetch(API_URL + '?action=ownertoken&email=' + encodeURIComponent(email))
+          .then(r => r.json()).then(j => { if (j && j.ok && j.token) localStorage.setItem('adcOwnerToken', j.token); }).catch(() => {});
+      }
+      document.getElementById('roleCodeRow').classList.remove('show');
+      res.innerHTML = (d.has_premium ? '<div class="r-line r-ok">👑 Premium активен до ' + (d.until || '—') + '</div>' : '<div class="r-line r-no">Premium: не оформлен</div>') +
+        (d.owners && d.owners.length ? '<div class="r-line r-ok">🏢 Ваши карточки: ' + d.names.length + '</div><a class="role-link" href="dashboard.html">📊 Открыть дашборд</a>' : '') +
+        '<div class="r-line r-ok">Статус запомнен на этом устройстве — повторная проверка не нужна.</div>';
+      applyRoleUI();
+      refreshPremiumUI();
+      applyFilters();
+      syncBasketLoad(email);
+      if (window.ym) ym(114270099, 'reachGoal', 'role_check_used');
+    })
+    .catch(() => { btn.disabled = false; btn.textContent = 'Подтвердить'; err.textContent = 'Сеть не отвечает.'; });
+}
+
 // ===== СТАТУС: КОРОНА PREMIUM + СИНХРОНИЗАЦИЯ КОРЗИНЫ =====
 function getOwnerSlugs() {
   try { return JSON.parse(localStorage.getItem('adcOwnerSlugs') || '[]'); } catch (e) { return []; }
@@ -1932,21 +1976,22 @@ function applyRoleUI() {
   const btn = document.getElementById('roleBtn');
   const ico = document.getElementById('roleIco');
   const txt = document.getElementById('roleBtnText');
-  if (!btn || !ico || !txt) return;
+  if (!btn || !txt) return;
   if (isPremium()) {
-    ico.textContent = '👑';
+    if (ico) ico.textContent = '👑';
     txt.textContent = 'Вы в Premium';
     btn.classList.add('premium-state');
   } else if (getOwnerSlugs().length) {
-    ico.textContent = '🏢';
+    if (ico) ico.textContent = '🏢';
     txt.textContent = 'Мой статус ✅';
     btn.classList.remove('premium-state');
   } else {
-    ico.textContent = '👤';
+    if (ico) ico.textContent = '👤';
     txt.textContent = 'Мой статус';
     btn.classList.remove('premium-state');
   }
 }
+
 function syncBasketSave() {
   const email = localStorage.getItem(PM_EMAIL_KEY) || localStorage.getItem(OWNER_EMAIL_KEY);
   if (!email) return;
@@ -1979,7 +2024,12 @@ async function syncBasketLoad(email) {
 }
 // Статус проверяется один раз на новом устройстве: email сохраняется в localStorage
 // и дальше просто восстанавливается (строка 833) — без запросов к серверу.
-if (localStorage.getItem(PM_EMAIL_KEY)) applyRoleUI();
+applyRoleUI();
+(function restoreOnLoad() {
+  const ve = localStorage.getItem(PM_EMAIL_KEY) || localStorage.getItem(OWNER_EMAIL_KEY);
+  if (ve) syncBasketLoad(ve);
+})();
+
 
 </script>
 
