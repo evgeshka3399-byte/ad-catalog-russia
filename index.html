@@ -460,6 +460,27 @@
 @keyframes roleGlow {
   50% { box-shadow: 0 0 18px rgba(212,160,23,0.85); background: #2b2413; }
 }
+.card-owner {
+  border: 2px solid var(--gold);
+  padding-top: 34px;
+  box-shadow: 0 0 14px rgba(212,160,23,0.35);
+}
+.card-owner::after {
+  content: '👑 Ваша карточка';
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: 0.3px;
+}
+.role-btn.premium-state {
+  border-color: var(--gold);
+  background: #2b2413;
+  color: var(--gold);
+  font-weight: 700;
+}
 
     </style>
 </head>
@@ -638,7 +659,7 @@
           </div>
             <div class="role-wrap">
   <button type="button" class="role-btn" id="roleBtn">
-    <span class="role-ico">👤</span><span id="roleBtnText">Мой статус</span>
+        <span class="role-ico" id="roleIco">👤</span><span id="roleBtnText">Мой статус</span>
   </button>
   <div class="role-panel" id="rolePanel">
     <label for="roleEmail">Ваш email (как на карточке или при оплате Premium)</label>
@@ -912,6 +933,7 @@ fetch(LOG_URL + '?action=status&email=' + encodeURIComponent(email))
         if (!silent) msg.textContent = 'Premium не найден или истёк — оформить: premium.html.';
       }
       refreshPremiumUI();
+              applyRoleUI();
       if (document.getElementById('advPanel').classList.contains('show')) applyFilters();
     })
     .catch(() => { if (!silent) msg.textContent = 'Ошибка сети — попробуйте позже.'; });
@@ -1267,31 +1289,15 @@ function mapInterests(raw) {
   if (e.target.closest('.selbox') || e.target.closest('a')) return;
   const card = e.target.closest('.card');
   if (!card) return;
-  const name = card.dataset.name || '';
-  const owners = JSON.parse(localStorage.getItem('adcOwnerSlugs') || '[]');
-  const norm = s => String(s || '').toLowerCase().replace(/[^a-zа-яё0-9]+/gi, '');
-  const isOwner = owners.some(o => norm(o) === norm(name));
-  if (isOwner) {
+    const name = card.dataset.name || '';
+  if (isOwnerName(name)) {
     window.location.href = 'dashboard.html';
     return;
   }
-  if (isPremium()) {
-    localStorage.setItem('adcAnalyticsCard', name);
-    window.location.href = 'analytics.html?card=' + encodeURIComponent(name);
-    return;
-  }
-  showToast('Проверьте свой статус или приобретите Premium');
-  const roleBtn = document.getElementById('roleBtn');
-  if (roleBtn) {
-    roleBtn.classList.remove('role-btn-glow');
-    void roleBtn.offsetWidth;
-    roleBtn.classList.add('role-btn-glow');
-    setTimeout(() => roleBtn.classList.remove('role-btn-glow'), 6500);
-  }
-  const rp = document.getElementById('rolePanel');
-  if (rp) rp.classList.add('show');
+  localStorage.setItem('adcAnalyticsCard', name);
+  window.location.href = 'analytics.html?card=' + encodeURIComponent(name);
 });
-
+            
             document.getElementById('sortBy').addEventListener('change', onAdvChange);
   document.getElementById('advToggle').addEventListener('click', () => {
     const panel = document.getElementById('advPanel');
@@ -1360,6 +1366,12 @@ if (locknote) { locknote.style.outline = '2px solid var(--gold)'; setTimeout(() 
   } else if (f.premium && f.sortMode === 'price_desc') {
     filtered.sort((a, b) => (num(b.price_from) || -Infinity) - (num(a.price_from) || -Infinity));
   }
+         const _os = getOwnerSlugs();
+  if (_os.length) {
+    const _n = s => String(s || '').toLowerCase().replace(/[^a-zа-яё0-9]+/gi, '');
+    filtered.sort((a, b) => (_os.some(o => _n(o) === _n(b.name || '')) ? 1 : 0) - (_os.some(o => _n(o) === _n(a.name || '')) ? 1 : 0));
+  }
+    
   lastFiltered = filtered;
   document.getElementById('countResult').textContent = filtered.length;
   renderResults(filtered);
@@ -1514,7 +1526,7 @@ if (item.phone || item.email) {
       if (n >= 1) premiumExtra += '<div class="budget-hint">Бюджета хватит примерно на ' + n.toLocaleString('ru-RU') + ' ' + pluralPlacement(n) + '</div>';
     }
   }
-return '<div class="card" data-name="' + escapeHtml(name) + '" tabindex="0" role="link" aria-label="' + escapeHtml(name) + '">' +
+return '<div class="card' + (isOwnerName(name) ? ' card-owner' : '') + '" data-name="' + escapeHtml(name) + '" tabindex="0" role="link" aria-label="' + escapeHtml(name) + '">' +
 '<label class="selbox" title="Выбрать для отчёта"><input type="checkbox" class="selCard" data-sel="' + escapeHtml(name) + '"><span></span></label>' +
 '<h4>' + escapeHtml(name) + '</h4>' +
     '<div class="meta">' + escapeHtml(String(item.city || '')) + ', ' + escapeHtml(String(item.region || '')) + '</div>' +
@@ -1535,10 +1547,10 @@ return '<div class="card" data-name="' + escapeHtml(name) + '" tabindex="0" role
             return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
-       function applyPremiumState() {
-           if (pmVerifiedEmail) checkPremiumEmail(true);
-              refreshPremiumUI();
-        }
+      function applyPremiumState() {
+  if (pmVerifiedEmail) applyRoleUI();
+  refreshPremiumUI();
+}
 
         // ================= ОКОШКИ =================
         function setupPopovers() {
@@ -1676,7 +1688,8 @@ function addToBasket(name) {
  if (b.length >= BASKET_LIMIT) { showToast('Корзина полна: максимум ' + BASKET_LIMIT + ' карточек.'); return; }
   b.push({ name: name, raw: c });
   localStorage.setItem(BASKET_KEY, JSON.stringify(b));
-  updateBasketCount();
+    syncBasketSave();
+    updateBasketCount();
 }
 let selOrder = [];
 function updateSelBtn() {
@@ -1736,7 +1749,8 @@ document.getElementById('cardsGrid').addEventListener('change', e => {
 // ===== ФОНОВАЯ СВЕРКА PREMIUM С ТАБЛИЦЕЙ =====
 // Email сохраняется после первой проверки (гейт на этой странице или в basket.html).
 // При каждой загрузке тихо сверяем статус: активна — сайт открыт, истекла — закрыт.
-if (localStorage.getItem(PM_EMAIL_KEY)) checkPremiumEmail(true);
+// Статус сверяется один раз на устройстве — при проверке в панели «Мой статус». Email уже восстановлен на строке 833.
+
 </script>
 <div id="toastBox"></div>
 <script>
@@ -1878,6 +1892,8 @@ async function roleCheck(silent) {
       localStorage.setItem(OWNER_SLUGS_KEY, JSON.stringify(owners));
     }
     refreshPremiumUI();                     // разблокирует фильтры без повторной проверки
+          applyRoleUI();
+    syncBasketLoad(email);
     if (!premium && !owners.length) {
       res.innerHTML = '<div class="r-line r-no">Premium не найден и карточек владельца с таким email нет.</div>' +
         '<div class="r-line r-no">Оформить Premium: <a href="premium.html">premium.html</a></div>';
@@ -1897,14 +1913,73 @@ async function roleCheck(silent) {
       if (premium) html += '<a class="role-link" href="analytics.html">📈 Аналитика</a>';
       res.innerHTML = html;
     }
-    document.getElementById('roleBtnText').textContent =
-      (premium || owners.length) ? 'Мой статус ✅' : 'Мой статус';
-    if (!silent && window.ym) ym(114270099, 'reachGoal', 'role_check_used');
+       applyRoleUI();
+  if (!silent && window.ym) ym(114270099, 'reachGoal', 'role_check_used');
   } catch (e) {
     if (!silent) err.textContent = 'Не удалось связаться с сервером, попробуйте позже.';
   }
   if (!silent) { btn.disabled = false; btn.textContent = 'Проверить статус'; }
 }
+// ===== СТАТУС: КОРОНА PREMIUM + СИНХРОНИЗАЦИЯ КОРЗИНЫ =====
+function getOwnerSlugs() {
+  try { return JSON.parse(localStorage.getItem('adcOwnerSlugs') || '[]'); } catch (e) { return []; }
+}
+function isOwnerName(name) {
+  const n = s => String(s || '').toLowerCase().replace(/[^a-zа-яё0-9]+/gi, '');
+  return getOwnerSlugs().some(o => n(o) === n(name));
+}
+function applyRoleUI() {
+  const btn = document.getElementById('roleBtn');
+  const ico = document.getElementById('roleIco');
+  const txt = document.getElementById('roleBtnText');
+  if (!btn || !ico || !txt) return;
+  if (isPremium()) {
+    ico.textContent = '👑';
+    txt.textContent = 'Вы в Premium';
+    btn.classList.add('premium-state');
+  } else if (getOwnerSlugs().length) {
+    ico.textContent = '🏢';
+    txt.textContent = 'Мой статус ✅';
+    btn.classList.remove('premium-state');
+  } else {
+    ico.textContent = '👤';
+    txt.textContent = 'Мой статус';
+    btn.classList.remove('premium-state');
+  }
+}
+function syncBasketSave() {
+  const email = localStorage.getItem(PM_EMAIL_KEY) || localStorage.getItem(OWNER_EMAIL_KEY);
+  if (!email) return;
+  try {
+    fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ type: 'basket_save', email: email, items: loadBasket().map(x => x.name || '') }) }).catch(() => {});
+  } catch (e) {}
+}
+async function syncBasketLoad(email) {
+  if (!email) return;
+  try {
+    const r = await fetch(API_URL + '?action=basket&email=' + encodeURIComponent(email));
+    const d = await r.json();
+    if (d && d.ok && Array.isArray(d.items) && d.items.length) {
+      const cur = loadBasket();
+      let added = 0;
+      d.items.forEach(n => {
+        if (cur.some(x => (x.name || '') === n)) return;
+        const c = allData.find(i => (i.name || '') === n);
+        if (c && cur.length < BASKET_LIMIT) { cur.push({ name: n, raw: c }); added++; }
+      });
+      if (added) {
+        localStorage.setItem(BASKET_KEY, JSON.stringify(cur));
+        updateBasketCount();
+        if (typeof applyFilters === 'function') applyFilters();
+        showToast('Восстановлено из вашей подборки: ' + added);
+      }
+    }
+  } catch (e) {}
+}
+// Статус проверяется один раз на новом устройстве: email сохраняется в localStorage
+// и дальше просто восстанавливается (строка 833) — без запросов к серверу.
+if (localStorage.getItem(PM_EMAIL_KEY)) applyRoleUI();
 
 </script>
 
