@@ -495,6 +495,26 @@
   color: #fff;
   font-weight: 700;
 }
+/* ===== Подсказка «Вы в Premium» при наведении ===== */
+.role-tip {
+  display: none; position: absolute; top: calc(100% + 10px); right: 0;
+  width: max-content; max-width: 320px;
+  background: #222; border: 1px solid var(--gold); border-radius: 12px;
+  padding: 10px 14px; box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+  font-size: 0.85rem; line-height: 1.5; z-index: 130; text-align: left;
+  pointer-events: none;
+}
+.role-tip.show { display: block; }
+.role-tip .tip-ok { color: var(--green); font-weight: 700; }
+.role-tip .tip-owner { color: var(--text-dim); margin-top: 2px; }
+.role-btn.expired-state {
+  border-color: var(--border);
+  color: var(--text-dim);
+  font-weight: 700;
+}
+@media (max-width: 760px) {
+  .role-tip { position: fixed; top: auto; bottom: 12px; right: 12px; left: auto; max-width: 86vw; }
+}
 
     </style>
 </head>
@@ -690,6 +710,7 @@
     <div class="role-result" id="roleResult"></div>
     <div class="role-err" id="roleErr"></div>
   </div>
+  <div class="role-tip" id="roleTip"></div>
 </div>
 
             <div class="logo-banner">
@@ -1880,11 +1901,20 @@ const OWNER_EMAIL_KEY = 'adcOwnerEmail';
   const btn = document.getElementById('roleBtn');
   const panel = document.getElementById('rolePanel');
   if (!btn || !panel) return;
-  document.addEventListener('click', (ev) => {
+   document.addEventListener('click', (ev) => {
     if (!panel.contains(ev.target) && !btn.contains(ev.target)) panel.classList.remove('show');
+    if (!btn.contains(ev.target)) { const t = document.getElementById('roleTip'); if (t) t.classList.remove('show'); }
   });
- btn.addEventListener('click', () => {
-  panel.classList.toggle('show');
+
+   btn.addEventListener('click', () => {
+    if (isPremium()) {
+      panel.classList.remove('show');
+      fillRoleTip();
+      const tip = document.getElementById('roleTip');
+      if (tip) tip.classList.toggle('show');
+      return;
+    }
+    panel.classList.toggle('show');
   const saved = localStorage.getItem(OWNER_EMAIL_KEY) || localStorage.getItem(PM_EMAIL_KEY) || '';
   document.getElementById('roleEmail').value = saved;
   if (localStorage.getItem('adcStatusVerified') === '1') {
@@ -1896,6 +1926,26 @@ const OWNER_EMAIL_KEY = 'adcOwnerEmail';
     if (row) row.classList.remove('show');
   }
 });
+   function fillRoleTip() {
+    const tip = document.getElementById('roleTip');
+    if (!tip || !isPremium()) return;
+    const until = localStorage.getItem('adcPremiumUntil') || '';
+    let html = '<div class="tip-ok">👑 Premium активирован' + (until ? ' — до ' + escapeHtml(until) : '') + '</div>';
+    const dn = ownerDisplayName();
+    if (dn) html += '<div class="tip-owner">' + escapeHtml(dn) + '</div>';
+    tip.innerHTML = html;
+  }
+  btn.addEventListener('mouseenter', () => {
+    if (!isPremium()) return;
+    fillRoleTip();
+    const tip = document.getElementById('roleTip');
+    if (tip) tip.classList.add('show');
+  });
+  btn.addEventListener('mouseleave', () => {
+    const tip = document.getElementById('roleTip');
+    if (tip) tip.classList.remove('show');
+  });
+   
 document.getElementById('roleCheckBtn').addEventListener('click', () => roleRequestCode());
 document.getElementById('roleCodeBtn').addEventListener('click', () => roleConfirmCode());
 document.getElementById('roleCode').addEventListener('keydown', e => { if (e.key === 'Enter') roleConfirmCode(); });
@@ -1948,7 +1998,17 @@ function roleConfirmCode() {
         return;
       }
       localStorage.setItem('adcStatusVerified', '1');
-      if (d.has_premium) { pmVerifiedEmail = email; localStorage.setItem(PM_EMAIL_KEY, email); }
+         if (d.has_premium) {
+      pmVerifiedEmail = email;
+      localStorage.setItem(PM_EMAIL_KEY, email);
+      localStorage.setItem('adcPremiumUntil', d.until || '');
+      localStorage.removeItem('adcPremiumExpired');
+    } else {
+      pmVerifiedEmail = null;
+      localStorage.removeItem(PM_EMAIL_KEY);
+      localStorage.removeItem('adcPremiumUntil');
+    }
+
       if (d.owners && d.owners.length) {
         localStorage.setItem(OWNER_EMAIL_KEY, email);
         localStorage.setItem('adcOwnerSlugs', JSON.stringify(d.owners));
@@ -1994,21 +2054,24 @@ function applyRoleUI() {
   const ico = document.getElementById('roleIco');
   const txt = document.getElementById('roleBtnText');
   if (!btn || !txt) return;
-  btn.classList.remove('premium-state', 'owner-state');
+   btn.classList.remove('premium-state', 'owner-state', 'expired-state');
   if (isPremium()) {
-    if (ico) ico.textContent = '👑';
+    if (ico) ico.textContent = ' 👑 ';
     txt.textContent = 'Вы в Premium';
     btn.classList.add('premium-state');
+  } else if (localStorage.getItem('adcPremiumExpired') === '1') {
+    if (ico) ico.textContent = ' ⌛ ';
+    txt.textContent = 'Премиум истёк';
+    btn.classList.add('expired-state');
   } else if (getOwnerSlugs().length) {
-    if (ico) ico.textContent = '🏢';
-    txt.textContent = ownerDisplayName() || 'Мой статус ✅';
+    if (ico) ico.textContent = ' 🏢 ';
+    txt.textContent = ownerDisplayName() || 'Мой статус  ✅';
     btn.classList.add('owner-state');
   } else {
-    if (ico) ico.textContent = '👤';
+    if (ico) ico.textContent = ' 👤 ';
     txt.textContent = 'Мой статус';
   }
 }
-
 
 function syncBasketSave() {
   const email = localStorage.getItem(PM_EMAIL_KEY) || localStorage.getItem(OWNER_EMAIL_KEY);
@@ -2048,6 +2111,30 @@ applyRoleUI();
   if (ve) syncBasketLoad(ve);
 })();
 
+// ===== ФОНОВАЯ СВЕРКА PREMIUM (каждая загрузка страницы) =====
+// Активен — сохраняем дату и показываем корону.
+// Истёк / убран из листа Premium — снимаем корону и показываем «Премиум истёк».
+(function premiumSilentCheck() {
+  const email = (pmVerifiedEmail || localStorage.getItem(PM_EMAIL_KEY) || '').toLowerCase();
+  if (!email) return;
+  fetch(LOG_URL + '?action=status&email=' + encodeURIComponent(email), { cache: 'no-store' })
+    .then(r => r.json())
+    .then(d => {
+      if (d && d.ok && d.active) {
+        localStorage.setItem('adcPremiumUntil', d.until || '');
+        localStorage.removeItem('adcPremiumExpired');
+      } else {
+        pmVerifiedEmail = null;
+        localStorage.removeItem(PM_EMAIL_KEY);
+        localStorage.removeItem('adcPremiumUntil');
+        localStorage.setItem('adcPremiumExpired', '1');
+      }
+      refreshPremiumUI();
+      applyRoleUI();
+      if (typeof applyFilters === 'function') applyFilters();
+    })
+    .catch(() => {});
+})();
 
 </script>
 
