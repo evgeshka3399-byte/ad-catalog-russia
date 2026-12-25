@@ -971,9 +971,8 @@ fetch(LOG_URL + '?action=status&email=' + encodeURIComponent(email))
         localStorage.setItem(PM_EMAIL_KEY, email);
         if (!silent) msg.textContent = '✅ Premium активен до ' + (d.until || '') + ' — фильтры разблокированы.';
       } else {
-        pmVerifiedEmail = null;
-        localStorage.removeItem(PM_EMAIL_KEY);
-        if (!silent) msg.textContent = 'Premium не найден или истёк — оформить: premium.html.';
+             pmVerifiedEmail = null;
+   if (!silent) msg.textContent = 'Premium не найден или истёк — оформить: premium.html.';
       }
       refreshPremiumUI();
               applyRoleUI();
@@ -2004,10 +2003,9 @@ function roleConfirmCode() {
       localStorage.setItem('adcPremiumUntil', d.until || '');
       localStorage.removeItem('adcPremiumExpired');
     } else {
-      pmVerifiedEmail = null;
-      localStorage.removeItem(PM_EMAIL_KEY);
+           pmVerifiedEmail = null;
       localStorage.removeItem('adcPremiumUntil');
-    }
+   }
 
       if (d.owners && d.owners.length) {
         localStorage.setItem(OWNER_EMAIL_KEY, email);
@@ -2112,20 +2110,22 @@ applyRoleUI();
 })();
 
 // ===== ФОНОВАЯ СВЕРКА PREMIUM (каждая загрузка страницы) =====
-// Активен — сохраняем дату и показываем корону.
-// Истёк / убран из листа Premium — снимаем корону и показываем «Премиум истёк».
+// Email больше НЕ удаляется: даже когда Premium истёк, адрес остаётся в хранилище,
+// поэтому при возврате «оплачен» в таблице корона вернётся сама при следующей загрузке.
+// Если сохранённого Premium-email нет — пробуем email владельца карточек.
 (function premiumSilentCheck() {
-  const email = (pmVerifiedEmail || localStorage.getItem(PM_EMAIL_KEY) || '').toLowerCase();
+  var email = (pmVerifiedEmail || localStorage.getItem(PM_EMAIL_KEY) || localStorage.getItem(OWNER_EMAIL_KEY) || '').toLowerCase();
   if (!email) return;
   fetch(LOG_URL + '?action=status&email=' + encodeURIComponent(email), { cache: 'no-store' })
     .then(r => r.json())
     .then(d => {
       if (d && d.ok && d.active) {
+        pmVerifiedEmail = email;
+        localStorage.setItem(PM_EMAIL_KEY, email);
         localStorage.setItem('adcPremiumUntil', d.until || '');
         localStorage.removeItem('adcPremiumExpired');
-      } else {
+      } else if (pmVerifiedEmail || localStorage.getItem(PM_EMAIL_KEY)) {
         pmVerifiedEmail = null;
-        localStorage.removeItem(PM_EMAIL_KEY);
         localStorage.removeItem('adcPremiumUntil');
         localStorage.setItem('adcPremiumExpired', '1');
       }
