@@ -490,6 +490,11 @@
   color: var(--gold);
   font-weight: 700;
 }
+        .role-btn.owner-state {
+  border-color: var(--blue, #4a90d9);
+  color: #fff;
+  font-weight: 700;
+}
 
     </style>
 </head>
@@ -1947,12 +1952,13 @@ function roleConfirmCode() {
       if (d.owners && d.owners.length) {
         localStorage.setItem(OWNER_EMAIL_KEY, email);
         localStorage.setItem('adcOwnerSlugs', JSON.stringify(d.owners));
+                  localStorage.setItem('adcOwnerNames', JSON.stringify(d.names || []));
         fetch(API_URL + '?action=ownertoken&email=' + encodeURIComponent(email))
           .then(r => r.json()).then(j => { if (j && j.ok && j.token) localStorage.setItem('adcOwnerToken', j.token); }).catch(() => {});
       }
       document.getElementById('roleCodeRow').classList.remove('show');
       res.innerHTML = (d.has_premium ? '<div class="r-line r-ok">👑 Premium активен до ' + (d.until || '—') + '</div>' : '<div class="r-line r-no">Premium: не оформлен</div>') +
-        (d.owners && d.owners.length ? '<div class="r-line r-ok">🏢 Ваши карточки: ' + d.names.length + '</div><a class="role-link" href="dashboard.html">📊 Открыть дашборд</a>' : '') +
+              (d.owners && d.owners.length ? '<div class="r-line r-ok">🏢 ' + ownerDisplayName() + '</div>'
         '<div class="r-line r-ok">Статус запомнен на этом устройстве — повторная проверка не нужна.</div>';
       applyRoleUI();
       refreshPremiumUI();
@@ -1971,25 +1977,37 @@ function isOwnerName(name) {
   const n = s => String(s || '').toLowerCase().replace(/[^a-zа-яё0-9]+/gi, '');
   return getOwnerSlugs().some(o => n(o) === n(name));
 }
+function ownerDisplayName() {
+  let names = [];
+  try { names = JSON.parse(localStorage.getItem('adcOwnerNames') || '[]'); } catch (e) {}
+  if (!names.length) return '';
+  if (names.length === 1) {
+    const c = (typeof allData !== 'undefined' ? allData : []).find(i => String(i.name || '') === names[0]);
+    const t = String((c && (c.type || c.category)) || '').toLowerCase();
+    return /агентств/.test(t) ? 'Вы оператор: ' + names[0] : 'Вы владелец площадки: ' + names[0];
+  }
+  return 'Вы владелец (' + names.length + ' карточек)';
+}
 function applyRoleUI() {
   const btn = document.getElementById('roleBtn');
   const ico = document.getElementById('roleIco');
   const txt = document.getElementById('roleBtnText');
   if (!btn || !txt) return;
+  btn.classList.remove('premium-state', 'owner-state');
   if (isPremium()) {
     if (ico) ico.textContent = '👑';
     txt.textContent = 'Вы в Premium';
     btn.classList.add('premium-state');
   } else if (getOwnerSlugs().length) {
     if (ico) ico.textContent = '🏢';
-    txt.textContent = 'Мой статус ✅';
-    btn.classList.remove('premium-state');
+    txt.textContent = ownerDisplayName() || 'Мой статус ✅';
+    btn.classList.add('owner-state');
   } else {
     if (ico) ico.textContent = '👤';
     txt.textContent = 'Мой статус';
-    btn.classList.remove('premium-state');
   }
 }
+
 
 function syncBasketSave() {
   const email = localStorage.getItem(PM_EMAIL_KEY) || localStorage.getItem(OWNER_EMAIL_KEY);
