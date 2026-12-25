@@ -52,24 +52,9 @@ input[type=email] { width: 100%; background: var(--bg); border: 1px solid var(--
   <h1>📊 Дашборд владельца</h1>
   <div class="sub">Статистика кликов по вашей площадке — только для владельца карточки</div>
 
-  <!-- 1. Запрос ссылки -->
-  <div id="reqBlock" class="panel">
-    <label for="owEmail">Email, указанный на вашей карточке</label>
-    <input type="email" id="owEmail" placeholder="you@mail.ru" maxlength="120">
-    <div style="margin-top:12px"><button id="owBtn" class="btn">Получить ссылку на дашборд</button></div>
-    <div id="owStatus" class="status"></div>
-    <div class="foot" style="margin-top:10px">Мы отправим письмо со ссылкой на этот email. Ссылка действует 30 дней.</div>
-  </div>
-
-  <!-- 2. Ссылка отправлена -->
-  <div id="sentBlock" class="panel hidden">
-    ✉️ Письмо отправлено на <b id="sentEmail"></b>. Откройте письмо и перейдите по ссылке — дашборд откроется здесь же.
-  </div>
-
-  <!-- 3. Ссылка недействительна -->
-  <div id="expiredBlock" class="panel hidden">
-    Ссылка недействительна или устарела. Введите email в форме выше — отправим новую.
-  </div>
+<div id="expiredBlock" class="panel hidden">
+  Статус не подтверждён. Откройте каталог, нажмите «Мой статус» и подтвердите кодом из письма — дашборд откроется автоматически.
+</div>
 
   <!-- 4. Сам дашборд -->
   <div id="dashBlock" class="hidden">
@@ -87,7 +72,7 @@ input[type=email] { width: 100%; background: var(--bg); border: 1px solid var(--
       <label style="margin-bottom:10px">Каналы — все клики</label>
       <div id="chanList"></div>
     </div>
-    <div class="foot">Данные обновляются раз в сутки — ночной свод в 03:00 (мск). Ссылка действует 30 дней.</div>
+    <div class="foot">Данные обновляются раз в сутки — ночной свод в 03:00 (мск).</div>
   </div>
 </div>
 
@@ -99,36 +84,6 @@ const CH = { phone: 'Телефон', email: 'Email', site: 'Сайт (с UTM)',
 let chart = null, curToken = '';
 
 function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
-
-// ---------- Запрос ссылки ----------
-$('owBtn').addEventListener('click', async () => {
-  const email = $('owEmail').value.trim().toLowerCase();
-  const st = $('owStatus');
-  st.className = 'status';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    st.textContent = 'Введите корректный email.'; st.classList.add('err'); return;
-  }
-  const btn = $('owBtn'); btn.disabled = true; btn.textContent = 'Отправляю…';
-  try {
-    const r = await fetch(SCRIPT_URL + '?action=ownerreq&email=' + encodeURIComponent(email));
-    const j = await r.json();
-    if (j.ok) {
-      $('reqBlock').classList.add('hidden');
-      $('expiredBlock').classList.add('hidden');
-      $('sentBlock').classList.remove('hidden');
-      $('sentEmail').textContent = email;
-      if (window.ym) ym(114270099, 'reachGoal', 'owner_link_request');
-    } else if (j.error === 'not_found') {
-      st.textContent = 'Карточек с таким email в каталоге нет. Укажите email, который стоит на вашей карточке.';
-      st.classList.add('err');
-    } else {
-      st.textContent = 'Ошибка сервера: ' + (j.error || 'неизвестно'); st.classList.add('err');
-    }
-  } catch (e) {
-    st.textContent = 'Не удалось связаться с сервером, попробуйте ещё раз.'; st.classList.add('err');
-  }
-  btn.disabled = false; btn.textContent = 'Получить ссылку на дашборд';
-});
 
 // ---------- Загрузка дашборда ----------
 async function loadDash(token, slug) {
@@ -142,7 +97,7 @@ async function loadDash(token, slug) {
     }
     return;
   }
-  $('reqBlock').classList.add('hidden'); $('sentBlock').classList.add('hidden');
+ 
   $('expiredBlock').classList.add('hidden');
   $('dashBlock').classList.remove('hidden');
   curToken = token;
@@ -182,14 +137,18 @@ async function loadDash(token, slug) {
 
 // ---------- Старт ----------
 (async () => {
-  const token = new URLSearchParams(location.search).get('token') ||
-    localStorage.getItem(OWNER_TOKEN_KEY) || '';
-  if (!token) return; // ждём ввод email
+  const token = localStorage.getItem(OWNER_TOKEN_KEY) || '';
+  if (!token || localStorage.getItem('adcStatusVerified') !== '1') {
+    $('expiredBlock').classList.remove('hidden');
+    return;
+  }
   try {
     await loadDash(token);
-    localStorage.setItem(OWNER_TOKEN_KEY, token);
-  } catch (e) {}
+  } catch (e) {
+    $('expiredBlock').classList.remove('hidden');
+  }
 })();
+
 </script>
 
 <script type="text/javascript">
