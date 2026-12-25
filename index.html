@@ -1957,8 +1957,9 @@ function roleConfirmCode() {
           .then(r => r.json()).then(j => { if (j && j.ok && j.token) localStorage.setItem('adcOwnerToken', j.token); }).catch(() => {});
       }
       document.getElementById('roleCodeRow').classList.remove('show');
-      res.innerHTML = (d.has_premium ? '<div class="r-line r-ok">👑 Premium активен до ' + (d.until || '—') + '</div>' : '<div class="r-line r-no">Premium: не оформлен</div>') +
-              (d.owners && d.owners.length ? '<div class="r-line r-ok">🏢 ' + ownerDisplayName() + '</div>'
+           res.innerHTML = (d.has_premium ? '<div class="r-line r-ok">👑 Premium активен до ' + (d.until || '—') + '</div>'
+        : (d.owners && d.owners.length ? '<div class="r-line r-ok">🏢 ' + ownerDisplayName() + '</div>' : '<div class="r-line r-no">Premium: не оформлен</div>')) +
+        (d.owners && d.owners.length ? '<a class="role-link" href="dashboard.html">📊 Открыть дашборд</a>' : '') +
         '<div class="r-line r-ok">Статус запомнен на этом устройстве — повторная проверка не нужна.</div>';
       applyRoleUI();
       refreshPremiumUI();
