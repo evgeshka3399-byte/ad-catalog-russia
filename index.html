@@ -1635,6 +1635,7 @@ return '<div class="card' + (isOwnerName(name) ? ' card-owner' : '') + '" data-n
 
 
    // ================= ЧИПЫ И ПУСТАЯ ВЫДАЧА =================
+        let lastChipSig = null;
 function updateChips() {
   const row = document.getElementById('chipsRow');
   if (!row) return;
@@ -1676,6 +1677,9 @@ function updateChips() {
   all.textContent = 'Сбросить всё';
   all.addEventListener('click', resetFilters);
   row.appendChild(all);
+          const sig = chips.filter(c => !c.label.startsWith('Поиск:')).map(c => c.label).join('|');
+      if (sig !== lastChipSig && sig) window.scrollTo({ top: 0, behavior: 'smooth' });
+      lastChipSig = sig;
 }
 
 function renderEmptyHints(f) {
