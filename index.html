@@ -1411,8 +1411,9 @@ if (locknote) { locknote.style.outline = '2px solid var(--gold)'; setTimeout(() 
             return [...terms];
         }
 
-       function applyFilters() {
-  const f = readFilters();
+         function applyFilters() {
+    if (!allData || !allData.length) return;
+    const f = readFilters();
   let filtered = allData.filter(item => passes(item, f, ''));
   if (f.premium && f.sortMode === 'price_asc') {
     filtered.sort((a, b) => (num(a.price_from) || Infinity) - (num(b.price_from) || Infinity));
