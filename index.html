@@ -434,8 +434,10 @@
 }
 .role-panel input[type=email]:focus { border-color: var(--blue); }
 .role-check {
-  margin-top: 8px; width: 100%; background: var(--blue-deep); color: #fff;
+  margin-top: 8px; width: 100%; max-width: 100%; min-width: 0;
+  background: var(--blue-deep); color: #fff;
   border: none; border-radius: 8px; padding: 9px 14px; font-size: 0.9rem; cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .role-check:hover { background: var(--blue); }
 .role-check:disabled { opacity: .6; cursor: default; }
@@ -451,11 +453,12 @@
         #roleCodeRow { display: none; }
 #roleCodeRow.show { display: block; }
 #roleCodeRow label { display: block; color: var(--text-dim); font-size: 0.78rem; margin: 8px 0 4px; }
-.role-code-row { display: flex; gap: 8px; }
+.role-code-row { display: flex; gap: 8px; align-items: stretch; }
 .role-code-row input {
-  flex: 1; background: #1f1f1f; border: 1px solid var(--border); color: var(--text);
+  flex: 1 1 0; min-width: 0; background: #1f1f1f; border: 1px solid var(--border); color: var(--text);
   border-radius: 8px; padding: 9px 10px; font-size: 1rem; letter-spacing: 3px; text-align: center; outline: none;
 }
+.role-code-row .role-check { width: auto; flex: 0 0 auto; margin-top: 0; }
 
 @media (max-width: 760px) {
   .role-wrap { position: static; transform: none; margin: 8px 0 4px; text-align: right; }
