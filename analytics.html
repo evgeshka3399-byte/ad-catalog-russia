@@ -55,7 +55,11 @@ button.ghost{background:transparent;border:1px solid var(--border);color:var(--t
 <div class="sub">AD Catalog Russia · аналитика переходов по карточкам — Premium</div>
 <div class="msg" id="modeInfo"></div>
 <div style="margin:8px 0"><button class="ghost" id="allBaseBtn" style="display:none">Показать всю базу</button></div>
-<div class="panel" id="loader" style="display:none"><span class="spin"></span>Загружаю статистику — это может занять до 10 секунд…</div>
+<div style="margin:8px 0;display:none" id="pickRow">
+  <label for="cardPick" style="display:block;color:var(--text-dim);font-size:13px;margin-bottom:6px">Аналитика по карточке:</label>
+  <select id="cardPick" style="width:100%;max-width:420px;background:#1f1f1f;border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 12px;font-size:0.95rem;outline:none"></select>
+</div>
+ <div class="panel" id="loader" style="display:none"><span class="spin"></span>Загружаю статистику — это может занять до 10 секунд…</div>
 <div id="statsBox">
  <div class="panel" id="demoNote" style="display:none">
 <h3>Пример отчёта</h3>
@@ -178,9 +182,18 @@ function drawCharts(j){
       type: 'bar',
       data: { labels: t.map(x => x.name),
         datasets: [{ label: 'Клики', data: t.map(x => x.clicks), backgroundColor: '#4caf50' }]},
-      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
-        scales: { x: { beginAtZero: true, ticks: { precision: 0 } } },
-        plugins: { legend: { display: false } } }
+          options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      scales: { x: { beginAtZero: true, ticks: { precision: 0 } } },
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { afterLabel: function(){ return 'Клик — открыть аналитику карточки'; } } } },
+      onHover: function(evt, els){ evt.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
+      onClick: function(evt, els){
+        if (!els.length) return;
+        const name = t[els[0].index].name;
+        localStorage.setItem(SEL_KEY, JSON.stringify([name]));
+        loadStats();
+        if (window.scrollTo) window.scrollTo({ top: 0, behavior: 'smooth' });
+      } }
     });
   }
 }
@@ -194,10 +207,27 @@ function renderDemo(){
   if (window.ym) ym(114270099, 'reachGoal', 'analytics_demo_view');
 }
 
+function escHtml(s){ const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function fillCardPick(j, sel){
+  const pick = $('cardPick');
+  const names = (j.top || []).map(x => x.name).filter(function(n, i, a){ return n && a.indexOf(n) === i; });
+  if (!names.length){ $('pickRow').style.display = 'none'; return; }
+  $('pickRow').style.display = '';
+  const cur = sel.length === 1 ? sel[0] : '';
+  pick.innerHTML = '<option value="">— Все карточки (топ-10) —</option>' +
+    names.map(function(n){
+      return '<option value="' + escHtml(n) + '"' + (n === cur ? ' selected' : '') + '>' + escHtml(n) + '</option>';
+    }).join('');
+  pick.onchange = function(){
+    if (!pick.value){ localStorage.removeItem(SEL_KEY); }
+    else { localStorage.setItem(SEL_KEY, JSON.stringify([pick.value])); }
+    loadStats();
+  };
+}
 async function loadStats(){
   const sel = getSel();
   showLoader();
-   $('demoNote').style.display = 'none';
+  $('demoNote').style.display = 'none';
   if (!sel.length) $('modeInfo').textContent = 'Показана аналитика по всей базе.';
   let j;
   try {
@@ -210,10 +240,15 @@ async function loadStats(){
     }
   } catch (e) { showEmpty(); return; }
   if (!j || !j.ok) { showEmpty(); return; }
-  if (sel.length) {
+  if (sel.length === 1) {
+    $('modeInfo').textContent = 'Показана аналитика по карточке: «' + sel[0] + '».';
+    $('allBaseBtn').style.display = '';
+  } else if (sel.length) {
     $('modeInfo').textContent = 'Показана аналитика по выбранным в корзине карточкам: ' + sel.length + ' шт.';
     $('allBaseBtn').style.display = '';
   }
+  fillCardPick(j, sel);
+
   const hasDays = j.days && j.days.length;
   const hasTop = j.top && j.top.length;
   if (!hasDays && !hasTop) {
