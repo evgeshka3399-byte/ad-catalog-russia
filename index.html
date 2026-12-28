@@ -1377,19 +1377,9 @@ if (locknote) { locknote.style.outline = '2px solid var(--gold)'; setTimeout(() 
     }
     exportCsv();
   });
+  }             
 }
-
-
-              // Скрытие расширенной панели при прокрутке вниз
-  window.addEventListener('scroll', function () {
-    var panel = document.getElementById('advPanel');
-    if (!panel || !panel.classList.contains('show')) return;
-    if (window.scrollY > 250) {
-      panel.classList.remove('show');
-      updateAdvToggle();
-    }
-  }, { passive: true });
-}
+        
         function expandQuery(search) {
             const words = search.split(/[\s,;]+/).filter(w => w.length > 2);
             const terms = new Set(words);
