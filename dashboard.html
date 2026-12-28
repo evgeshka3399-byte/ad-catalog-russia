@@ -42,6 +42,9 @@ input[type=email] { width: 100%; background: var(--bg); border: 1px solid var(--
 .chan-fill { height: 100%; background: var(--blue); border-radius: 4px; }
 .hidden { display: none; }
 .card-pick { width: 100%; background: var(--bg); border: 1px solid var(--border);
+             #loader{text-align:center;color:var(--text-dim);font-size:0.95rem;padding:24px}
+#loader .spin{display:inline-block;width:26px;height:26px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .9s linear infinite;margin-right:10px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
   color: var(--text); border-radius: 8px; padding: 10px 12px; font-size: 15px; margin-bottom: 14px; }
 .foot { color: var(--text-dim); font-size: 12px; margin-top: 16px; }
 @media (max-width: 520px) { .tiles { grid-template-columns: 1fr; } }
@@ -51,7 +54,7 @@ input[type=email] { width: 100%; background: var(--bg); border: 1px solid var(--
 <div class="wrap">
   <h1>📊 Дашборд владельца</h1>
   <div class="sub">Статистика кликов по вашей площадке — только для владельца карточки</div>
-
+<div class="panel" id="loader" style="display:none"><span class="spin"></span>Загружаю статистику — это может занять до 10 секунд…</div>
 <div id="expiredBlock" class="panel hidden">
   Статус не подтверждён. Откройте каталог, нажмите «Мой статус» и подтвердите кодом из письма — дашборд откроется автоматически.
 </div>
@@ -81,16 +84,20 @@ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwLKAqAD7MN81-pH6jOB
 const OWNER_TOKEN_KEY = 'adcOwnerToken';
 const $ = (id) => document.getElementById(id);
 const CH = { phone: 'Телефон', email: 'Email', site: 'Сайт (с UTM)', social: 'Соцсети' };
+ function showLoader(){ $('loader').style.display = 'block'; }
+function hideLoader(){ $('loader').style.display = 'none'; }
 let chart = null, curToken = '';
 
 function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 
 // ---------- Загрузка дашборда ----------
 async function loadDash(token, slug) {
+  showLoader();
   const r = await fetch(SCRIPT_URL + '?action=owner&token=' + encodeURIComponent(token) +
     '&slug=' + encodeURIComponent(slug || ''));
   const j = await r.json();
-  if (!j.ok) {
+   if (!j.ok) {
+    hideLoader();
     if (j.error === 'expired') {
       localStorage.removeItem(OWNER_TOKEN_KEY);
       $('expiredBlock').classList.remove('hidden');
@@ -131,7 +138,8 @@ async function loadDash(token, slug) {
   $('chanList').innerHTML = entries.map(e =>
     '<div class="chan-row"><div class="chan-head"><span>' + esc(e[0]) + '</span><span>' +
     e[1] + '</span></div><div class="chan-bar"><div class="chan-fill" style="width:' +
-    Math.round(e[1] / max * 100) + '%"></div></div></div>').join('');
+       Math.round(e[1] / max * 100) + '%"></div></div></div>').join('');
+  hideLoader();
   if (window.ym) ym(114270099, 'reachGoal', 'owner_dash_view');
 }
 
@@ -142,9 +150,10 @@ async function loadDash(token, slug) {
     $('expiredBlock').classList.remove('hidden');
     return;
   }
-  try {
+    try {
     await loadDash(token);
   } catch (e) {
+    hideLoader();
     $('expiredBlock').classList.remove('hidden');
   }
 })();
