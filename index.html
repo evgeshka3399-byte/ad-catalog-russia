@@ -934,7 +934,7 @@ function refreshPremiumUI() {
   if (gate) gate.style.display = premium ? 'none' : '';
 updateAdvToggle();
 }
-        function updateAdvToggle() {
+     function updateAdvToggle() {
   const panel = document.getElementById('advPanel');
   const tgl = document.getElementById('advToggle');
   if (!panel || !tgl) return;
@@ -946,7 +946,25 @@ try {
 var img = new Image();
 img.src = LOG_URL + '?action=log&name=' + encodeURIComponent(name || '') + '&t=' + Date.now();
 } catch (e) {}
-}      
+}  
+              // Панель прячется только когда прокрутка двинулась ПОСЛЕ открытия
+      (function () {
+        var panel = document.getElementById('advPanel');
+        if (!panel) return;
+        var openedAt = null;
+        new MutationObserver(function () {
+          openedAt = panel.classList.contains('show') ? window.scrollY : null;
+        }).observe(panel, { attributes: true, attributeFilter: ['class'] });
+        window.addEventListener('scroll', function () {
+          if (!panel.classList.contains('show') || openedAt === null) return;
+          if (Math.abs(window.scrollY - openedAt) > 40) {
+            panel.classList.remove('show');
+            if (typeof updateAdvToggle === 'function') updateAdvToggle();
+            openedAt = null;
+          }
+        }, { passive: true });
+      })();
+
         // ФАЗА 1: лог клика по контакту (Clicks: slug/act/role/page)
 function acLog(name, act) {
   try {
